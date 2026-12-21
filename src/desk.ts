@@ -18,4 +18,9 @@ export function move<T>(items:T[],from:number,to:number){
  next.splice(to,0,...next.splice(from,1))
  return next
 }
+// Keep interactive bursts responsive. Input and reattaching a pane reset this backoff.
+export function pollDelay(idle:number,visible:boolean){
+ if(!visible)return idle<5?100:750
+ return idle<6?10:idle<12?25:idle<20?60:150
+}
 export function remember(items:string[],text:string){return [text,...items.filter(x=>x!==text)].slice(0,20)}

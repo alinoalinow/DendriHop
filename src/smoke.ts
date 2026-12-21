@@ -4,6 +4,7 @@ import {runSshTest,testLayout} from "./sshSmoke"
 
 // Opt-in executable check. Do not accept scripts, paths or arbitrary arguments.
 export async function runSmokeTest(prefs:Prefs,phase:string|null){
+  if(phase==="sustained")return (await import("./sustained")).exercise(prefs)
   let passed=false,stage=10
   const area=document.createElement("div")
   area.style.cssText="position:fixed;inset:30px;background:#0d1114"

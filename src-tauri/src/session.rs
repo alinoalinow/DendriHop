@@ -129,7 +129,13 @@ impl Session {
         thread::spawn(move || {
             let mut buf = [0; 8192];
             while let Ok(count) = reader.read(&mut buf) {
-                if count == 0 || send.send(buf[..count].to_vec()).is_err() {
+                if count == 0 {
+                    break;
+                }
+                // Leave room for the IPC marker so a single chunk needs no reallocation.
+                let mut packet = Vec::with_capacity(count + 1);
+                packet.extend_from_slice(&buf[..count]);
+                if send.send(packet).is_err() {
                     break;
                 }
             }
@@ -158,21 +164,57 @@ impl Session {
             .map_err(|_| "Shell input unavailable or busy".into())
     }
     pub fn read(&self) -> Option<Vec<u8>> {
-        let mut bytes = Vec::new();
-        for _ in 0..8 {
-            match self.output.try_recv() {
-                Ok(chunk) => bytes.extend(chunk),
-                Err(TryRecvError::Disconnected) if bytes.is_empty() => return None,
-                Err(_) => break,
-            }
-        }
-        Some(bytes)
+        collect_frame(|| match self.output.try_recv() {
+            Ok(chunk) => Ok(chunk),
+            Err(TryRecvError::Empty) => Err(false),
+            Err(TryRecvError::Disconnected) => Err(true),
+        })
     }
+}
+
+// Merge only already-queued bytes. Never wait while holding the session registry.
+// Stop between packets so the final packet stays intact. Defer EOF until drained.
+fn collect_frame(mut next: impl FnMut() -> Result<Vec<u8>, bool>) -> Option<Vec<u8>> {
+    let mut frame = match next() {
+        Ok(v) => v,
+        Err(closed) => return (!closed).then(Vec::new),
+    };
+    for _ in 1..32 {
+        if frame.len() >= 32 * 1024 {
+            break;
+        }
+        let Ok(chunk) = next() else { break };
+        frame.reserve(chunk.len() + 1);
+        frame.extend_from_slice(&chunk);
+    }
+    Some(frame)
+}
+
+pub fn network_frame(rx: &mut tokio::sync::mpsc::Receiver<Vec<u8>>) -> Option<Vec<u8>> {
+    collect_frame(|| {
+        rx.try_recv()
+            .map_err(|e| matches!(e, tokio::sync::mpsc::error::TryRecvError::Disconnected))
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn frame_order_and_eof() {
+        let (tx, mut rx) = tokio::sync::mpsc::channel(64);
+        assert_eq!(network_frame(&mut rx), Some(vec![]));
+        for n in 0..40 {
+            tx.try_send(vec![n; 2048]).unwrap()
+        }
+        drop(tx);
+        let mut all = Vec::new();
+        while let Some(v) = network_frame(&mut rx) {
+            assert!(!v.is_empty() && v.len() <= 32768);
+            all.extend(v);
+        }
+        assert_eq!(all, (0..40).flat_map(|i| vec![i; 2048]).collect::<Vec<_>>());
+    }
     #[test]
     #[ignore = "release performance experiment, run explicitly"]
     fn measure_pty() {

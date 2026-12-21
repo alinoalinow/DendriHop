@@ -1,6 +1,8 @@
 # Architecture
 
-The Tauri host serves a bundled React interface to one WebView2 window. src/main.tsx owns workspace selection, splits and layout restoration. src/terminal.ts connects xterm.js to Rust through named IPC commands. Rust stores up to eight live terminals under increasing IDs. A binary output frame ends in a live marker, with an empty frame reserved for EOF. The terminal module and smoke harness are separate chunks loaded only when needed. Resize events are coalesced per animation frame. The frontend polls less often when idle and waits for xterm to consume output before reading again.
+The Tauri host serves a bundled React interface to one WebView2 window. src/main.tsx owns workspace selection, splits and layout restoration. src/terminal.ts connects xterm.js to Rust through named IPC commands. Rust stores up to eight live terminals under increasing IDs. A binary output frame ends in a live marker, with an empty frame reserved for EOF. The terminal module and smoke harness are separate chunks loaded only when needed. Resize events are coalesced per animation frame. The frontend waits for xterm to consume output before reading again. The local and network paths reuse the first packet and drain up to 32 immediately available packets. Draining stops after crossing 32 KiB so a packet is never split. The registry lock is never held waiting for output. EOF follows the last nonempty frame.
+
+After four consecutive nonempty frames the client lets small bursts accumulate for 3 ms. Idle polling backs off to 150 ms while mounted and 750 ms while detached. Input and reattaching a terminal reset this backoff. External output arriving after a long idle period can therefore take longer to appear. WebView2 gets a low-memory hint on Home or when hidden. The SSH editor and tools load separately from the dashboard. Search initializes on first use per session.
 
 | Rust component | Responsibility |
 |---|---|

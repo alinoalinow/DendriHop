@@ -1,12 +1,24 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
-import {move,remember,decodeDesk,defaults} from "../src/desk.ts"
+import {pollDelay,move,remember,decodeDesk,defaults} from "../src/desk.ts"
 test("dashboard loads only known preferences and complete distinct bindings",()=>{
  assert.deepEqual(decodeDesk("invalid"),defaults)
  assert.deepEqual(decodeDesk(JSON.stringify({...defaults,quick:"V",light:true,password:"x"})),{...defaults,light:true})
  assert.deepEqual(decodeDesk(JSON.stringify({...defaults,close:"T"})),defaults)
  const swap={...defaults,quick:"W",close:"P"}
  assert.deepEqual(decodeDesk(JSON.stringify(swap)),swap)
+})
+test("idle delays are bounded and reset on activity",()=>{
+ for(const visible of [true,false]){
+   let previous=0
+   for(let i=1;i<=100;i++){
+     const delay=pollDelay(i,visible)
+     assert.ok(delay>=previous && delay<=(visible?150:750))
+     previous=delay
+   }
+ }
+ assert.equal(pollDelay(1,true),10)
+ assert.ok(pollDelay(32,false)>pollDelay(32,true))
 })
 test("reordering preserves session identities and skips missing targets",()=>{
  const a={},b={},c={},prev=[a,b,c]

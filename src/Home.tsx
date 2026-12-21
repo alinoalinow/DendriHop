@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react"
+import {useEffect,useMemo,useRef,useState} from "react"
 import {ArrowUpRight,Server,Terminal,SquareTerminal,Cable,Layers,Activity,NotebookText,Workflow,Star,SlidersHorizontal,X} from "lucide-react"
 import {Desk,commands,bindings,defaults} from "./desk"
 import type {Saved} from "./profiles"
@@ -13,7 +13,15 @@ export function Home({desk,list,tabs,workspaces,run,edit,select}:{desk:Desk,list
   const i=a+j
   return <button key={i} onClick={()=>run(i)}><Icon/><ArrowUpRight className="arrow"/><b>{labels[i]}</b><small>{notes[i]}</small></button>
  })}</div>
- const saved=[...list].sort((a,b)=>Number(b.profile.favorite)-Number(a.profile.favorite)).slice(0,5)
+ const saved=useMemo(()=>{
+   const first:Saved[]=[],favorites:Saved[]=[]
+   for(const s of list){
+     if(s.profile.favorite)favorites.push(s)
+     else if(first.length<5)first.push(s)
+     if(favorites.length===5)break
+   }
+   return favorites.concat(first).slice(0,5)
+ },[list])
  return <div className="home"><div className="canvas">
  <div className="homeTop"><div><div className="eyebrow">DENDRIHOP  /  WORKSPACE</div><h1>Start a session</h1></div>
  <button title="Customize dashboard" onClick={()=>run(8)}><SlidersHorizontal/>Customize</button></div>

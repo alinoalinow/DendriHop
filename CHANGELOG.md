@@ -1,5 +1,11 @@
 # Changes
 
+## 1.3.0 · Private evaluation
+
+- Batch queued terminal output across local, SSH and console sessions. Avoid repeated resizing and initialize search on demand.
+- Load SSH settings, device management and file tools on first use. Limit dashboard favorite selection to five entries.
+- Add a repeatable four-session benchmark with output, memory, CPU and timer measurements.
+
 ## 1.2.0 · Private evaluation
 
 - Add Home, collapsible session groups, dark and light interfaces, configurable shortcuts and active tab styles.

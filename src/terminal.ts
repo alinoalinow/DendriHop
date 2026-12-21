@@ -2,6 +2,7 @@ import {Terminal} from "@xterm/xterm"
 import {FitAddon} from "@xterm/addon-fit"
 import {SearchAddon} from "@xterm/addon-search"
 import {invoke} from "@tauri-apps/api/core"
+import {pollDelay} from "./desk"
 import {pastePolicy} from "./security"
 import {destination,Remote} from "./profiles"
 
@@ -10,7 +11,14 @@ export type {Prefs,Shell} from "./appearance"
 export class Tab {
   term = new Terminal({scrollback:5000,cursorBlink:true,allowProposedApi:false,allowTransparency:false})
   fit = new FitAddon()
-  search = new SearchAddon()
+  private finder?:SearchAddon
+  get search(){
+    if(!this.finder){
+      this.finder=new SearchAddon()
+      this.term.loadAddon(this.finder)
+    }
+    return this.finder
+  }
   host = document.createElement("div")
   deviceId?:string
   palette?:Prefs["palette"]
@@ -19,6 +27,8 @@ export class Tab {
   timer = 0
   idle = 0
   private frame=0
+  private burst=0
+  private styleKey=""
   observer = new ResizeObserver(()=>{
     if(!this.frame)this.frame=requestAnimationFrame(()=>{
       this.frame=0
@@ -41,7 +51,6 @@ export class Tab {
       this.term.options.convertEol=p.convertEol
     }
     this.term.loadAddon(this.fit)
-    this.term.loadAddon(this.search)
     this.term.parser.registerOscHandler(52,()=>true)
     this.host.addEventListener("paste",event=>{
       event.preventDefault()
@@ -57,8 +66,7 @@ export class Tab {
     this.host.addEventListener("contextmenu",e=>e.preventDefault())
     this.term.onData(data=>{
       if(this.ended)return
-      if(this.timer&&this.idle>0){clearTimeout(this.timer);this.timer=window.setTimeout(()=>void this.pump(),8)}
-      this.idle=0
+      this.wake()
       void invoke("input",{id,data}).catch(e=>{if(!this.ended)error(String(e))})
     })
     this.term.onResize(({cols,rows})=>{
@@ -82,7 +90,8 @@ export class Tab {
   }
   mount(parent:HTMLElement,p:Prefs,focus=true){
     parent.append(this.host)
-    this.apply(p)
+    this.apply(p,false)
+    if(this.timer)this.wake()
     if(!this.term.element){
       this.term.open(this.host)
       void this.pump()
@@ -91,11 +100,22 @@ export class Tab {
     this.fit.fit()
     if(focus)this.term.focus()
   }
-  apply(p:Prefs){
+  apply(p:Prefs,fit=true){
+    const key=[p.font,this.remote?.profile.fontSize||p.size,this.palette||this.remote?.profile.palette||p.palette].join("/")
+    if(key===this.styleKey)return
+    this.styleKey=key
     this.term.options.fontFamily='"'+p.font+'", Consolas, monospace'
     this.term.options.fontSize=this.remote?.profile.fontSize||p.size
     this.term.options.theme=themes[this.palette||this.remote?.profile.palette||p.palette]
-    if(this.host.isConnected)this.fit.fit()
+    if(fit&&this.host.isConnected)this.fit.fit()
+  }
+  private wake(){
+    if(this.timer&&this.idle>0){
+      clearTimeout(this.timer)
+      this.timer=window.setTimeout(()=>void this.pump(),6)
+    }
+    this.idle=0
+    this.burst=0
   }
   async pump(){
     this.timer=0
@@ -108,8 +128,18 @@ export class Tab {
         this.refresh()
       }else if(data.length>1){
         this.idle=0
-        this.term.write(data.subarray(0,-1),()=>void this.pump())
-      }else this.timer=window.setTimeout(()=>void this.pump(),this.host.isConnected?(++this.idle<10?12:Math.min(100,this.idle*3)):350)
+        this.burst=Math.min(this.burst+1,4)
+        this.term.write(data.subarray(0,-1),()=>{
+          if(this.ended)return
+          // Allow a busy producer to fill the next frame. One write in flight per tab.
+          if(this.burst===4&&data.length<16384)this.timer=window.setTimeout(()=>void this.pump(),3)
+          else void this.pump()
+        })
+      }else{
+        this.burst=0
+        this.idle=Math.min(32,this.idle+1)
+        this.timer=window.setTimeout(()=>void this.pump(),pollDelay(this.idle,this.host.isConnected))
+      }
     }catch(e){if(!this.ended){this.error(String(e));this.end();this.refresh()}}
   }
   end(){

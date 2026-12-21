@@ -1,10 +1,12 @@
-# DendriHop 1.2.0 · Private test candidate
+# DendriHop 1.3.0 · Private test candidate
 
 A Windows x64 SSH and local terminal built with Rust, russh, Tauri 2, React and xterm.js. This unsigned development build needs Microsoft Edge WebView2 and Windows ConPTY. Use a standard Windows account.
 
 [Installation](INSTALLATION.md) · [User guide](USER-GUIDE.md) · [Settings](SETTINGS-REFERENCE.md) · [Feature status](FEATURE-STATUS.md) · [MIT](LICENSE)
 
-[Architecture](ARCHITECTURE.md) · [Threat model](THREAT-MODEL.md) · [Build](BUILD-WINDOWS.md) · [Tests](TESTING.md) · [Previous performance baseline](PERFORMANCE-1.1.0.md) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Release checklist](RELEASE-CHECKLIST.md)
+[Architecture](ARCHITECTURE.md) · [Threat model](THREAT-MODEL.md) · [Build](BUILD-WINDOWS.md) · [Tests](TESTING.md) · [Performance results](PERFORMANCE-1.3.0.md) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Release checklist](RELEASE-CHECKLIST.md)
+
+Run the local four-session workload with ./tests/sustained.ps1 after packaging. See [measurements and limitations](PERFORMANCE-1.3.0.md). Screenshots show the 1.2.0 interface retained in this build.
 
 ![Dashboard with sample profiles](dashboard.png)
 
@@ -16,7 +18,7 @@ Press **Ctrl+Shift+P** for Quick Open. Search for a terminal, saved SSH profile,
 
 ![DendriHop connection editor in a desktop layout with example placeholders](connection-editor.png)
 
-## Installing v1.2.0
+## Installing v1.3.0
 
 Choose the per-user Windows x64 MSI for a Start menu shortcut or run the standalone executable. The MSI installs to the current user's `%LOCALAPPDATA%\DendriHop Desktop` folder. Remove it through Windows Installed apps. Uninstall preserves settings, trusted host keys and the vault. Install Microsoft Edge WebView2 Runtime separately if missing. The MSI and EXE are unsigned. Check release hashes against a trusted copy.
 
@@ -129,9 +131,9 @@ See the [0.5.0 security review](SECURITY-REVIEW-0.5.0.md) for scope and residual
 
 Use Windows x64 with a recent stable Rust MSVC toolchain, Visual Studio C++ Build Tools, Windows SDK, WebView2 and Node.js 24 with npm. From the project directory in PowerShell run `./scripts/build.ps1`. Initial dependency downloads require network access. The script runs the paste tests, strict TypeScript check, frontend bundle, Rust tests, release build and executable smoke test.
 
-Run ./scripts/installer.ps1 after building to generate the MSI with a pinned WiX package. On an account without DendriHop installed, ./tests/installer.ps1 -Package release/1.2.0/DendriHop-1.2.0-x64.msi installs, checks and removes the test package.
+Run ./scripts/installer.ps1 after building to generate the MSI with a pinned WiX package. On an account without DendriHop installed, ./tests/installer.ps1 -Package release/1.3.0/DendriHop-1.3.0-x64.msi installs, checks and removes the test package.
 
-The executable is written to `src-tauri/target/release/DendriHop.exe`. Running it with `--smoke-test` uses an in-memory preference database and tests local shells with fixed arithmetic commands, then opens temporary shells to test splits and workspace restoration. It checks terminal output and exits with status zero on success. A normal launch opens the profile chooser.
+The executable is written to `src-tauri/target/release/DendriHop.exe`. Running it with `--smoke-test` uses an in-memory preference database and tests local shells with fixed arithmetic commands, then opens temporary shells to test splits and workspace restoration. It checks terminal output and exits with status zero on success. A normal launch opens Home or the configured SSH editor.
 
 The build also runs `./tests/restart.ps1`. Two separate processes save and restore a test layout in a dedicated WebView2 storage key. Smoke tests use in-memory SSH databases and no personal profiles.
 

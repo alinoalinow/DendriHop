@@ -1,9 +1,9 @@
-# DendriHop 1.2.0 · Private Windows x64 build
+# DendriHop 1.3.0 · Private Windows x64 build
 
-Start on Home to open SSH, PowerShell, Command Prompt or a device console. Customize the dashboard and switch between light and dark themes. Settings includes terminal palettes, session icons and five configurable shortcuts.
+This build groups queued terminal output, defers loading the SSH editor and device tools, and avoids repeated terminal reconfiguration. It retains the 5,000-line local scrollback and honors per-profile SSH settings. Search starts on first use.
 
-Move tabs with drag and drop or Alt+Shift+Left or Right while a tab button has focus. Drop a tab near a different terminal's edge to split. Files stays pinned to its SSH connection, including when you switch tabs. Check its session number before transferring files.
+An idle terminal checks for unsolicited output less often. A visible pane waits up to 150 ms between scheduled polls and a detached tab up to 750 ms. Typing or returning to the tab resets this interval. Active output uses a separate schedule.
 
-Open Snippets for reusable scripts and the last 20 distinct copied commands. Terminal input and parameterized scripts are excluded from this history. Saved scripts remain plain text.
+Run DendriHop.exe or use the per-user Windows installer with WebView2 and ConPTY. Back up saved profiles first. The EXE and MSI are unsigned and intended for private testing. Compare the provided SHA-256 hashes against a trusted copy.
 
-Use DendriHop.exe or the per-user MSI on Windows with WebView2 and ConPTY. Back up profiles first and avoid simultaneous edits in other windows. This unsigned candidate is for private testing. See UI-AUDIT.md and USER-GUIDE.md. The performance report covers the earlier 1.1.0 baseline. Physical multi-monitor transitions, hardware and external providers remain unverified.
+See PERFORMANCE-1.3.0.md for startup measurements, sustained throughput and memory limits. The workload is opt-in and uses local Windows shells only. Live providers, physical serial equipment and long-running production deployments remain unverified.

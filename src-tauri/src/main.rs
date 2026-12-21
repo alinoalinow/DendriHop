@@ -153,7 +153,7 @@ fn restart_phase() -> Option<String> {
     }
     std::env::args()
         .nth(2)
-        .filter(|s| matches!(s.as_str(), "restart-write" | "restart-read"))
+        .filter(|s| matches!(s.as_str(), "restart-write" | "restart-read" | "sustained"))
 }
 #[tauri::command]
 fn ssh_fixture() -> Option<(u16, String)> {
@@ -168,6 +168,23 @@ fn ssh_fixture() -> Option<(u16, String)> {
 fn smoke_complete(app: tauri::AppHandle, passed: bool, stage: u8) {
     if smoke_mode() {
         app.exit(if passed { 0 } else { stage.max(1).into() })
+    }
+}
+#[tauri::command]
+fn workload_progress(
+    window: tauri::Window,
+    seconds: u32,
+    batches: u32,
+    bytes: u32,
+    frames: u32,
+    p95: u32,
+    finished: bool,
+) {
+    if restart_phase().as_deref() == Some("sustained") {
+        let state = if finished { "done" } else { "running" };
+        let _ = window.set_title(&format!(
+            "DendriHop {state} {seconds} {batches} {bytes} {frames} {p95}"
+        ));
     }
 }
 #[tauri::command]
@@ -282,6 +299,7 @@ fn main() {
             assistant::ask,
             assistant::cancel_assistant,
             ui_ready,
+            workload_progress,
             memory_mode,
             ssh::workflow::workflow_step,
             ssh::workflow::cancel_workflow,

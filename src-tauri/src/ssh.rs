@@ -198,11 +198,7 @@ impl Remote {
             .map_err(|_| "SSH resize unavailable.".into())
     }
     pub fn read(&mut self) -> Option<Vec<u8>> {
-        match self.rx.try_recv() {
-            Ok(data) => Some(data),
-            Err(mpsc::error::TryRecvError::Empty) => Some(vec![]),
-            Err(_) => None,
-        }
+        crate::session::network_frame(&mut self.rx)
     }
     fn start(
         handle: client::Handle<Verify>,

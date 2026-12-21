@@ -36,11 +36,7 @@ impl Console {
             .map_err(|_| "Console closed or busy".into())
     }
     pub fn read(&mut self) -> Option<Vec<u8>> {
-        match self.rx.try_recv() {
-            Ok(v) => Some(v),
-            Err(mpsc::error::TryRecvError::Empty) => Some(vec![]),
-            Err(_) => None,
-        }
+        crate::session::network_frame(&mut self.rx)
     }
 }
 #[derive(Default)]

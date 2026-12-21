@@ -3,7 +3,10 @@ import {lazy,Suspense} from "react"
 const Automation=lazy(()=>import("./Automation"))
 const Operations=lazy(()=>import("./Operations").then(m=>({default:m.Operations})))
 import "./operations.css"
-import {Device,Workspace,Launch} from "./Tools"
+import "./tools.css"
+import type {Launch} from "./Tools"
+const Device=lazy(()=>import("./Tools").then(m=>({default:m.Device})))
+const Workspace=lazy(()=>import("./Tools").then(m=>({default:m.Workspace})))
 import {createRoot} from "react-dom/client"
 import {invoke} from "@tauri-apps/api/core"
 import {Workflow,Activity,ChevronDown,ChevronUp,Copy,PanelLeft,Plus,Search,Settings2,SquareTerminal,Terminal,X} from "lucide-react"
@@ -12,7 +15,8 @@ import {names,Prefs,Shell,themes} from "./appearance"
 import {displayPaste} from "./security"
 import "@xterm/xterm/css/xterm.css"
 import "./style.css"
-import {Connections,ProfileList} from "./Connections"
+import {ProfileList} from "./ProfileList"
+const Connections=lazy(()=>import("./Connections").then(m=>({default:m.Connections})))
 import {Saved,Remote} from "./profiles"
 import "./connections.css"
 import {Panes,Split,Shelf} from "./Panes"
@@ -140,7 +144,7 @@ function App(){
     setPrefs(p)
     return invoke<boolean>("smoke_mode").then(async enabled=>{
       const phase=enabled?await invoke<string|null>("restart_phase"):null
-      isolated.current=enabled&&!phase
+      isolated.current=enabled&&(!phase||phase==="sustained")
       if(phase)keyName.current=storageKey+".restart-test"
       if(!isolated.current){
         if(phase==="restart-write")localStorage.removeItem(keyName.current)
@@ -155,8 +159,13 @@ function App(){
       if(enabled)void import("./smoke").then(m=>m.runSmokeTest(p,phase))
     })
   }).catch(e=>warn(String(e)))},[])
-  const idle=!tabs.length&&!ops&&!automation&&!device
-  useEffect(()=>{void invoke("memory_mode",{idle})},[idle])
+  const idle=!active&&!ops&&!automation&&!device&&!files
+  useEffect(()=>{
+    const sync=()=>void invoke("memory_mode",{idle:idle||document.hidden})
+    sync()
+    document.addEventListener("visibilitychange",sync)
+    return ()=>document.removeEventListener("visibilitychange",sync)
+  },[idle])
   useEffect(()=>{if(prefs)requestAnimationFrame(()=>requestAnimationFrame(()=>void invoke("ui_ready")))},[!!prefs])
   useEffect(()=>{inspect(false);noMatch(false);document.querySelector(".tabs .selected")?.scrollIntoView({block:"nearest",inline:"nearest"})},[active])
   useEffect(()=>{if(review)dialog.current?.showModal()},[review])
@@ -272,7 +281,7 @@ function App(){
     }else setTabs(move(tabs,tabs.indexOf(source),tabs.indexOf(target)))
   }
   return <main className={[desk.light?"light":"",desk.compact?"dense":"",dragging?"dragging":""].join(" ")} onDragOver={e=>e.preventDefault()} onDrop={drop}>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.2.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.3.0</small>
       <button title="Home" aria-label="Home" className={!active&&home?"on":""} onClick={dashboard}><House/><span>Home</span></button>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
       <button className="last quickButton" disabled={!prefs} title={"Quick open · Ctrl+Shift+"+desk.quick} aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ {desk.quick}</kbd></button>
@@ -320,21 +329,21 @@ function App(){
           <button title="Next" onClick={()=>lookup()}><ChevronDown/></button>
           <button title="Close search" onClick={()=>{showSearch(false);active.term.focus()}}><X/></button></div>}
         {!active&&prefs&&home&&<Home desk={desk} tabs={tabs} list={list} workspaces={library.layouts.length} edit={editor} select={select} run={n=>actions[n]()}/>}
-        {!active && prefs && !home && <Connections list={list} key={revision} saved={editing} lock={lock} refresh={reload}
+        {!active && prefs && !home && <Suspense fallback={<p role="status">Opening SSH settings…</p>}><Connections list={list} key={revision} saved={editing} lock={lock} refresh={reload}
           close={tabs.length?()=>select(tabs.at(-1)):undefined}
-          opened={(result,profile)=>void add(result.id,"ssh",{profile,details:result.details}).catch(e=>warn(String(e)))}/>}
+          opened={(result,profile)=>void add(result.id,"ssh",{profile,details:result.details}).catch(e=>warn(String(e)))}/></Suspense>}
         {details && active?.remote && <div className="details"><b>{active.endpoint}</b>
           <code>{active.remote.details.fingerprint}</code>
           <p>{active.remote.details.key} · {active.remote.details.kex} · {active.remote.details.cipher}</p>
           <button onClick={()=>inspect(false)}>Close</button></div>}
         {active&&prefs&&<Panes current={active} tabs={splitting?pair:[active]} focus={select} vertical={vertical} ratio={ratio} resize={n=>resize(Math.min(80,Math.max(20,n)))} prefs={prefs}/>}
       </article>
-      {files&&<Workspace id={files.id} title="Files" endpoint={files.endpoint+" · #"+files.id} close={()=>{dock(undefined);active?.term.focus()}}/>}
+      {files&&<Suspense fallback={null}><Workspace id={files.id} title="Files" endpoint={files.endpoint+" · #"+files.id} close={()=>{dock(undefined);active?.term.focus()}}/></Suspense>}
     </section>
     <footer><i className={active?.ended?"off":""}/>{active?(active.ended?"Exited · ":"")+active.endpoint:"Ready"}<span className="last">{active && active.term.cols+" × "+active.term.rows}</span>{active?.remote?"SSH-2":active?.label?"Unencrypted":"Windows"}</footer>
     {settings&&prefs&&<Customize active={active} refresh={refresh} prefs={prefs} save={save} desk={desk} update={update} close={()=>showSettings(false)}/>}
     {shelf&&<Shelf layouts={library.layouts} close={()=>openShelf(false)} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
-    {prefs && device && <Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);void add(id,"console",undefined,label,ref).catch(e=>warn(String(e)))}}/>}
+    {prefs && device && <Suspense fallback={null}><Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);void add(id,"console",undefined,label,ref).catch(e=>warn(String(e)))}}/></Suspense>}
     {automation&&<Suspense fallback={null}><Automation scripts={scripts} history={history} recordCopy={text=>record(h=>remember(h,text))} clear={()=>record([])} tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>{setAutomation(false);script(false)}}/></Suspense>}
     {quick&&<QuickOpen close={()=>setQuick(false)} items={[
       {label:"Home",kind:"Action",open:dashboard},
@@ -351,7 +360,7 @@ function App(){
       ...library.devices.map(d=>({label:d.name,kind:"Device",open:()=>{presetDevice(d);openDevice([])}}))
     ]}/>}
     {ops&&<Suspense fallback={null}><Operations tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setOps(false)} terminal={(id,label)=>{setOps(false);void add(id,"console",undefined,label).catch(e=>warn(String(e)))}}/></Suspense>}
-    {tool && active && <Workspace id={active.id} title={tool} endpoint={active.endpoint} close={()=>openTool(undefined)}/>}
+    {tool && active && <Suspense fallback={null}><Workspace id={active.id} title={tool} endpoint={active.endpoint} close={()=>openTool(undefined)}/></Suspense>}
     {review && <dialog ref={dialog} onCancel={()=>setReview(undefined)}><h3>Review paste into {review.tab.endpoint} {review.tab.id}</h3>
       <p>Line breaks can execute commands. Control characters are shown escaped.</p>
       <pre>{displayPaste(review.text)}</pre><button autoFocus onClick={()=>setReview(undefined)}>Cancel</button>
