@@ -21,7 +21,7 @@ sha2 = "0.11"
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 portable-pty = "0.9"
 rusqlite = {version = "0.44", features = ["bundled","hooks","limits","extra_check"]}
-windows-sys = {version = "0.61", features = ["Win32_Storage_FileSystem","Win32_System_SystemInformation","Win32_System_JobObjects","Win32_System_Threading","Win32_Security","Win32_Security_Cryptography"]}
+windows-sys = {version = "0.101", features = ["Win32_Storage_FileSystem","Win32_System_SystemInformation","Win32_System_JobObjects","Win32_System_Threading","Win32_Security","Win32_Security_Cryptography"]}
 russh = {version = "0.66", default-features = false, features = ["ring","key-rsa","key-ecdsa","key-encryption","kex-dh","kex-mlkem","cipher-aes-gcm","cipher-aes-ctr","flate2"]}
 tokio = {version = "1", features = ["net","sync","time","fs","macros","io-util"]}
 zeroize = "1"
