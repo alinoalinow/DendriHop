@@ -14,7 +14,7 @@ try {
         $check.Kill()
         throw 'Executable smoke test timed out'
     }
-    if ($check.ExitCode -ne 0) {throw "Executable smoke test failed ($($check.ExitCode)). 10/20 shell, 11/21 paste, 12/22 resize, 30 isolation, 31 close, 32 session errors, 40 SSH, 51 workflow, 52 assistant, 53 toolbox, 54 workspace, 55 quick open, 56 dashboard and theme, 57 tab moves and split gestures, 58 network planner"}
+    if ($check.ExitCode -ne 0) {throw "Executable smoke test failed ($($check.ExitCode)). 10/20 shell, 11/21 paste, 12/22 resize, 30 isolation, 31 close, 32 session errors, 40 SSH, 51 workflow, 52 assistant, 53 toolbox, 54 workspace, 55 quick open, 56 dashboard and theme, 57 tab moves and split gestures, 58 network planner, 59 protected journal"}
     ./tests/restart.ps1 -Binary $binary.Path
     Get-FileHash $binary -Algorithm SHA256
 } finally {

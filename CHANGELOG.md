@@ -1,5 +1,11 @@
 # Changes
 
+## 1.5.0 · Private evaluation
+
+- Summarize workflow outcomes and select failed targets for another reviewed run.
+- Add local troubleshooting rules and separate symptom input from provider requests.
+- Add optional, searchable notes and incidents with Windows account protection and retention controls.
+
 ## 1.4.0 · Private evaluation
 
 - Add offline IPv4 and IPv6 calculations, network comparisons, paged subdivision and text reports.

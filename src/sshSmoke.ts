@@ -66,6 +66,18 @@ export async function testLayout(phase:string|null,stage:(n:number)=>void){
  await waitFor(".flow .target")
  const history=document.querySelector(".flow .events")?.textContent
  if(!history?.includes("Completed")||history.split("exit 0").length!==4)throw Error("Local workflow")
+ stage(59)
+ ;(await waitFor(".flow .outcome button")).click()
+ const retention=await waitFor(".journal select[aria-label='Journal retention']:enabled") as HTMLSelectElement
+ if(retention.value!=="0")throw Error("Journal must start disabled")
+ retention.value="7"
+ retention.dispatchEvent(new Event("change",{bubbles:true}))
+ const saveNote=await waitFor(".journal .oprun:enabled")
+ const note=document.querySelector<HTMLTextAreaElement>(".journal textarea")!.value
+ if(!note.includes("3 checks passed")||note.includes("This PC")||note.includes("exit 0"))throw Error("Unexpected summary")
+ saveNote.click()
+ ;(await waitFor(".journalList button")).click()
+ await waitFor(".journalList button[aria-pressed=true]")
  ;(await waitFor(".flow button[aria-label='Close automation']")).click()
  await new Promise(resolve=>setTimeout(resolve,80))
  ;(await waitFor("button[title='Operations']")).click()
@@ -74,6 +86,11 @@ export async function testLayout(phase:string|null,stage:(n:number)=>void){
  ;(await waitFor(".ops .opnav button:last-child")).click()
  await waitFor(".ops input[type=password]")
  if(document.querySelector(".ops pre"))throw Error("Assistant must start empty")
+ ;(await waitFor(".ops details summary")).click()
+ const symptom=await waitFor("textarea[aria-label='Local symptom']")
+ Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(symptom,"Host key changed")
+ symptom.dispatchEvent(new Event("input",{bubbles:true}))
+ if(!(await waitFor(".ops details p[role=status]")).textContent?.includes("fingerprint")||document.querySelector<HTMLTextAreaElement>(".ops fieldset textarea")?.value)throw Error("Local advice isolation")
  ;(await waitFor(".ops .opnav button:nth-child(2)")).click()
  stage(53)
  await typeValue(".ops fieldset input[placeholder='Hostname or IP']","127.0.0.1")

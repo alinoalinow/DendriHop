@@ -8,6 +8,12 @@ Include the app version, Windows version, expected behavior, observed behavior a
 
 Windows binaries are unsigned. Compare the SHA-256 checksum against a trusted copy. Protect the Windows account and verify SSH server fingerprints before connecting. Telnet, GNS3 Telnet consoles and raw TCP send plaintext. Use a trusted destination folder for transfers. Partial downloads and uploads are readable files.
 
+## 1.5.0 journal
+
+Journal storage defaults to off. The title, type and body are protected using current-user Windows DPAPI bound to the entry ID and update timestamp in preferences.db. IDs, update times, retention choices and revision numbers remain visible. Other programs running as the same Windows user may read the data. Deletion does not securely erase database free space or backups.
+
+The app blocks some common credential patterns, control characters and directional overrides. Detection is incomplete. Never enter secrets. Typed notes and local symptom text are excluded from provider requests. Workflow drafts omit raw output, target labels, workflow names and service values. Drafts require explicit saving. Detailed workflow logs remain transient.
+
 ## 1.2.0 interface
 
 Dashboard status uses existing connections only. The history list tracks explicit copies of non-parameterized scripts in memory. It never logs terminal keys. Windows clipboard history is separate. The Files panel stays pinned to its original session. Check the target before transferring.

@@ -51,6 +51,7 @@ function App(){
   const [editing,edit]=useState<Saved>()
   const [revision,reset]=useState(0)
   const [quick,setQuick]=useState(false)
+  const [journal,openJournal]=useState(false)
   const [automation,setAutomation]=useState(false)
   const [startNetwork,networkPage]=useState(false)
   const [ops,setOps]=useState(false)
@@ -282,7 +283,7 @@ function App(){
     }else setTabs(move(tabs,tabs.indexOf(source),tabs.indexOf(target)))
   }
   return <main className={[desk.light?"light":"",desk.compact?"dense":"",dragging?"dragging":""].join(" ")} onDragOver={e=>e.preventDefault()} onDrop={drop}>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.4.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.5.0</small>
       <button title="Home" aria-label="Home" className={!active&&home?"on":""} onClick={dashboard}><House/><span>Home</span></button>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
       <button className="last quickButton" disabled={!prefs} title={"Quick open · Ctrl+Shift+"+desk.quick} aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ {desk.quick}</kbd></button>
@@ -345,7 +346,7 @@ function App(){
     {settings&&prefs&&<Customize active={active} refresh={refresh} prefs={prefs} save={save} desk={desk} update={update} close={()=>showSettings(false)}/>}
     {shelf&&<Shelf layouts={library.layouts} close={()=>openShelf(false)} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
     {prefs && device && <Suspense fallback={null}><Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);void add(id,"console",undefined,label,ref).catch(e=>warn(String(e)))}}/></Suspense>}
-    {automation&&<Suspense fallback={null}><Automation scripts={scripts} history={history} recordCopy={text=>record(h=>remember(h,text))} clear={()=>record([])} tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>{setAutomation(false);script(false)}}/></Suspense>}
+    {automation&&<Suspense fallback={null}><Automation journal={journal} scripts={scripts} history={history} recordCopy={text=>record(h=>remember(h,text))} clear={()=>record([])} tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>{setAutomation(false);script(false);openJournal(false)}}/></Suspense>}
     {quick&&<QuickOpen close={()=>setQuick(false)} items={[
       {label:"Home",kind:"Action",open:dashboard},
       {label:"Scripts and snippets",kind:"Action",open:snippets},
@@ -355,6 +356,7 @@ function App(){
       ...shells.map(s=>({label:names[s],kind:"Local shell",open:()=>void launch(s)})),
       {label:"Network planner and inventory",kind:"Action",open:()=>{networkPage(true);setOps(true)}},
       {label:"Operations",kind:"Action",open:()=>setOps(true)},
+      {label:"Troubleshooting journal",kind:"Action",open:()=>{openJournal(true);setAutomation(true)}},
       {label:"Automation",kind:"Action",open:()=>setAutomation(true)},
       {label:"Workspaces",kind:"Action",open:()=>openShelf(true)},
       ...tabs.map(t=>({label:t.title+" · "+t.id,kind:t.ended?"Exited":"Session",open:()=>select(t)})),

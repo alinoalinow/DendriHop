@@ -1,7 +1,9 @@
 import {useEffect,useRef,useState} from "react"
+import {hint} from "./workflow"
 import {Channel,invoke} from "@tauri-apps/api/core"
 
 export default function Assistant(){
+ const [symptom,describe]=useState("")
  const [mode,choose]=useState("GPT")
  const [method,select]=useState("tools/list")
  const [name,label]=useState(""),[url,setUrl]=useState(""),[body,write]=useState("")
@@ -25,6 +27,11 @@ export default function Assistant(){
   finally{lock(false);active.current=false}
  }
  return <>
+ <details className="opcard"><summary>Offline troubleshooting · no account required</summary>
+ <p>Describe one symptom without credentials. Local rules suggest a check. This field stays separate from provider requests.</p>
+ <textarea aria-label="Local symptom" placeholder="For example, connection refused" value={symptom} maxLength={2048} onChange={e=>describe(e.target.value)}/>
+ {symptom.trim()&&<><p role="status">{hint(symptom)}</p><button onClick={()=>describe("")}>Clear symptom</button></>}
+ </details>
  <fieldset className="oprow" disabled={busy}>
  <select aria-label="Provider" value={mode} onChange={e=>{choose(e.target.value);label("");setUrl("");write("");show("");message("");select("tools/list")}}>
  <option value="GPT">OpenAI · GPT</option><option value="stdio">MCP · Local executable</option><option value="HTTP">MCP · HTTP</option></select>

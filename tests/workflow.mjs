@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {starter,step,execute,parse,preview,renderSnippet} from "../src/workflow.ts"
+import {brief,hint,starter,step,execute,parse,preview,renderSnippet} from "../src/workflow.ts"
 const targets=[0,1,2].map(id=>({id,label:"target"+id,production:id===1}))
 const signal=new AbortController().signal
 test("declarative extensions reject extra capabilities, code and invalid limits",()=>{
@@ -44,4 +44,23 @@ test("stop, cancellation and rejected approval prevent later work",async()=>{
    assert.equal(count,mode==="deny"?0:1)
    assert.equal(events.at(-1),mode==="cancel"?"Cancelled":"Stopped")
  }
+})
+test("failure summaries omit command output, targets, credentials and transient failures",async()=>{
+ let retries=0
+ const r=await execute({...starter,stop:false,retries:1,steps:[step("Disk")]},targets,"",signal,async id=>{
+  if(id===2)throw Error("access denied password=demo")
+  if(!id&&!retries++)throw Error("timeout")
+  return "sensitive output"
+ },()=>true,()=>{})
+ assert.deepEqual(r.failedIds,[2])
+ assert.equal(r.passed,2)
+ assert.equal(r.failed,1)
+ assert.match(brief(r),/access policy/)
+ assert.doesNotMatch(brief(r),/target|password|demo|sensitive|timeout/)
+})
+test("offline advice favors host identity over retries",()=>{
+ assert.match(hint("timeout Host key changed"),/Stop connecting/)
+ assert.match(hint("name resolution failed"),/DNS/)
+ assert.match(hint("connection refused"),/service/)
+ assert.match(hint("inactive"),/maintenance/)
 })

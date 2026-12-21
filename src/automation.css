@@ -11,3 +11,14 @@
 .flow .events{max-height:280px}
 .flow .selected{color:var(--mint);background:#10171b}
 @media(max-width:900px){.flow .flowgrid{grid-template-columns:1fr}}
+.flow .journal .flowgrid{grid-template-columns:1fr 1.2fr;min-width:0;border:none;padding:0;margin:12px 0}
+.journal .opcard,.journal .oprow input{min-width:0}
+.journal .oprow input{flex:1}
+.journal .opcard>input{width:100%;margin:5px 0 10px}
+.flow .journal textarea{height:clamp(130px,30vh,260px);font:14px/1.5 "Segoe UI",sans-serif}
+.journalList{max-height:43vh;overflow:auto}
+.journalList button{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere;margin:6px 0;width:100%;padding:12px}
+.journalList button[aria-pressed=true]{box-shadow:inset 3px 0 var(--accent)}
+.journalList small{display:block;margin-top:4px;color:var(--dim)}
+.journal [role=status],.outcome strong{color:var(--accent)}
+@media(max-width:840px){.flow .journal .flowgrid{grid-template-columns:1fr}.journalList{max-height:22vh}}

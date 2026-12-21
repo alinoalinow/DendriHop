@@ -187,7 +187,7 @@ impl Profile {
 }
 
 // Use the current Windows user's DPAPI scope and bind ciphertext to one login.
-fn dpapi(input: &[u8], binding: &str, seal: bool) -> Outcome<Zeroizing<Vec<u8>>> {
+pub(crate) fn dpapi(input: &[u8], binding: &str, seal: bool) -> Outcome<Zeroizing<Vec<u8>>> {
     fn blob(data: &[u8]) -> CRYPT_INTEGER_BLOB {
         CRYPT_INTEGER_BLOB {
             cbData: data.len() as u32,

@@ -2,7 +2,8 @@ import {useEffect,useRef,useState} from "react"
 import {invoke} from "@tauri-apps/api/core"
 import {Workflow,X,ArrowUp,Trash2} from "lucide-react"
 import type {Tab} from "./terminal"
-import {starter,step,actions,conditions,parse,validate,renderSnippet,execute,preview,type Plan,type Step,type Target} from "./workflow"
+import {Journal} from "./Journal"
+import {brief,type Summary,starter,step,actions,conditions,parse,validate,renderSnippet,execute,preview,type Plan,type Step,type Target} from "./workflow"
 import "./automation.css"
 
 const key="dh.automation.1"
@@ -19,10 +20,12 @@ function read():Book{
  }
  return b
 }
-export default function Automation({tabs,close,scripts,history,recordCopy,clear}:{scripts:boolean,history:string[],recordCopy:(s:string)=>void,clear:()=>void,tabs:Tab[],close:()=>void}){
+export default function Automation({tabs,close,journal,scripts,history,recordCopy,clear}:{journal:boolean,scripts:boolean,history:string[],recordCopy:(s:string)=>void,clear:()=>void,tabs:Tab[],close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null)
  const [book,setBook]=useState<Book>({plans:[],snippets:[]}),[writable,enable]=useState(false)
- const [page,show]=useState(scripts?"Scripts":"Workflow"),[plan,set]=useState<Plan>(starter)
+ const [page,show]=useState(journal?"Journal":scripts?"Scripts":"Workflow"),[plan,set]=useState<Plan>(starter)
+ const [summary,report]=useState<(Summary&{retry:Target[]})>()
+ const [draft,prepare]=useState("")
  const [targets,pick]=useState<Target[]>([]),[service,parameter]=useState("")
  const [manifest,edit]=useState(JSON.stringify(starter,null,2))
  const [title,name]=useState(""),[body,write]=useState(""),[variable,bind]=useState("")
@@ -56,7 +59,7 @@ export default function Automation({tabs,close,scripts,history,recordCopy,clear}
    const summary=preview(plan,targets,service)
    const delay=time?Date.parse(time)-Date.now():0
    if(time&&(!Number.isFinite(delay)||delay<1||delay>86400000))throw Error("Choose a time within the next 24 hours")
-   lock(true);record("")
+   lock(true);record("");report(undefined)
    if(delay){
      record("Waiting for review at "+time+". Keep this panel open.")
      pending.current=window.setTimeout(()=>display(summary),delay)
@@ -68,9 +71,10 @@ export default function Automation({tabs,close,scripts,history,recordCopy,clear}
    const c=new AbortController();controller.current=c
    display("");record("")
    try{
-    await execute(plan,targets,service,c.signal,
+    const result=await execute(plan,targets,service,c.signal,
       (id,action,value,seconds)=>invoke<string>("workflow_step",{id,action,value,seconds}),
       msg=>confirm(msg),s=>record(old=>(new Date().toLocaleTimeString()+"  "+s+"\n"+old).slice(0,32000)))
+    report({...result,retry:targets.filter(t=>result.failedIds.includes(t.id))})
    }catch(e){warn(String(e))}
    finally{controller.current=null;lock(false)}
  }
@@ -87,9 +91,10 @@ export default function Automation({tabs,close,scripts,history,recordCopy,clear}
  }
  return <dialog className="ops flow" ref={ref} onCancel={e=>{if(busy){e.preventDefault();cancel()}else close()}}>
  <div className="oprow"><Workflow/><strong>Automation</strong>
- {["Workflow","Scripts","Extensions"].map(k=><button key={k} disabled={busy} className={page===k?"selected":""} onClick={()=>{show(k);warn("")}}>{k}</button>)}
+ {["Workflow","Scripts","Extensions","Journal"].map(k=><button key={k} disabled={busy} className={page===k?"selected":""} onClick={()=>{if(k!==page)prepare("");show(k);warn("")}}>{k}</button>)}
  <button className="last" disabled={busy} aria-label="Close automation" onClick={close}><X/></button></div>
  {error&&<p className="alarm" role="alert">{error}</p>}
+ {page==="Journal"&&<Journal draft={draft}/>}
  {page==="Workflow"&&<>
  {busy?<div className="oprow">
  {review&&<><pre className="preview">{review}</pre><button className="oprun" onClick={()=>void start()}>Approve and run</button></>}
@@ -127,6 +132,16 @@ export default function Automation({tabs,close,scripts,history,recordCopy,clear}
  <label><input type="checkbox" checked={plan.stop} onChange={()=>patch({stop:!plan.stop})}/>Stop on failure</label>
  <button className="last oprun" onClick={()=>attempt(check)}>{time?"Schedule review":"Preview run"}</button></div>
  </>}
+ {summary&&!busy&&<div className="opcard outcome"><strong>Last run · {summary.status}</strong>
+ <p>{summary.passed} passed · {summary.failed} failed · {summary.skipped} skipped</p>
+ {summary.tips.length>0&&<><strong>Offline suggestions</strong>{summary.tips.map(t=><p key={t}>{t}</p>)}</>}
+ <div className="oprow">
+ <button onClick={()=>{prepare(brief(summary));show("Journal")}}>Draft journal entry</button>
+ {summary.retry.length>0&&<button onClick={()=>{
+  const available=summary.retry.filter(t=>options.some(o=>o.id===t.id&&o.label===t.label))
+  pick(available);schedule("");warn(available.length!==summary.retry.length?"Disconnected targets omitted. Review the current steps before running.":"")
+ }}>Select failed targets ({summary.retry.length})</button>}</div>
+ <small>Only counts, outcome and general suggestions go into the draft. Review before saving.</small></div>}
  {log&&<><small>Recent events · memory only · newest first</small><pre className="events">{log}</pre></>}
  </>}
  {page==="Scripts"&&<>

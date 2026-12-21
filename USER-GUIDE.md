@@ -17,6 +17,16 @@ Files stays attached to the numbered SSH session shown in its heading even while
 
 Snippets opens the script library. Copied commands holds up to 20 distinct non-parameterized script copies in memory until cleared or the window closes. Choosing a history item replaces the editor text without executing it. Saved scripts use plain text. Keep secrets out of scripts, history and the clipboard.
 
+## Troubleshooting journal
+
+Choose Automation → Journal or search Quick Open for Troubleshooting journal. Storage starts off. Select 7, 30 or 90 days to keep up to 100 entries on this PC. Title a note with a device alias, then enter symptoms, observations or a resolution. Choose Note, Incident, Resolved or Workflow. Save explicitly before switching tabs, selecting a different entry or leaving the panel. Search matches titles and bodies. Select a saved entry to edit or delete it. Editing resets its retention clock.
+
+The timeline shows newest edits first. Expired records are removed on the next journal read or change. Shortening retention can remove older entries. Selecting Storage off and confirming clears all entries. Reopen the journal if another window changed it. Verify historical information before relying on it.
+
+After running a workflow, review counts and suggestions. Select failed targets selects connected targets that had any check fail after retries. Review the current plan, service name and production flags, then preview and approve again. The entire reviewed plan runs on those targets. Skipped counts cover conditional skips only. Checks never started after stopping are excluded. Draft journal entry copies counts, outcome and general advice into an editor. Add a description and save only if appropriate.
+
+In Operations → Assistant expand Offline troubleshooting. Type a short symptom without secrets. The rule-based helper offers a suggested check and clears when leaving Assistant. This field is separate from the GPT and MCP controls. External requests still require explicit review.
+
 ## Network planning
 
 Use Operations → Network, or search Quick Open for Network planner. Start with 192.0.2.10/24. Compare with 192.0.2.64/26 to see containment. Select /26 as the child prefix to list the four subnets. Selecting a child makes it the new parent. Enter the original address again to return. Export page saves a plain text summary and the currently displayed child networks only. Keep these reports private.

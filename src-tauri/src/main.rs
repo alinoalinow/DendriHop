@@ -2,6 +2,7 @@
 mod assistant;
 mod console;
 mod gns3;
+mod journal;
 mod ops;
 mod profiles;
 mod putty;
@@ -296,6 +297,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            journal::journal,
             assistant::ask,
             assistant::cancel_assistant,
             ui_ready,
