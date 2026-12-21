@@ -1,0 +1,17 @@
+# Verification
+
+Follow [the build guide](BUILD-WINDOWS.md). Use synthetic data, trusted local fixtures and a disposable Windows account. Avoid simultaneous test runs sharing the WebView2 profile.
+
+| Check | Expected result |
+|---|---|
+| npm.cmd test | Eight frontend tests cover profile serialization, paste handling, workflow parsing and control flow. |
+| scripts/release-binary.ps1 -Test | Twenty-eight ordinary Rust tests. The PTY experiment runs separately. |
+| DendriHop.exe --smoke-test | Exit zero after shell output, resize, paste, isolation, Automation, Assistant initial state, loopback ping and workspace tests. |
+| tests/restart.ps1 | Distinct processes write and restore the test layout. |
+| tests/ssh_loopback.py | Ten SSH scenarios, agent and proxy fixtures, SSH workflow, monitoring, transfers, tunnels and local simulated network consoles. |
+| tests/installer.ps1 -Package release/1.0.0/DendriHop-1.0.0-x64.msi | Checks for existing installations, installs for the test user, verifies the binary hash, shortcut, registry and startup, then removes the test installation. |
+| tests/performance.ps1 | Five starts and process-tree CPU and working-set statistics. Close other builds or set WEBVIEW2_USER_DATA_FOLDER to a separate test directory. |
+
+Run the release Rust test executable with --ignored measure_pty --nocapture to measure four local command sessions. See [measurements](PERFORMANCE-1.0.0.md).
+
+Before public use, manually verify a signed build on a clean Windows desktop, upgrades with backed-up profiles, external MCP interoperability, a billed GPT request using a test key, real serial devices and provider CLIs. Record observed versions and outcomes. Never paste API keys or session logs into issues.

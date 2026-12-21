@@ -8,6 +8,12 @@ Include the app version, Windows version, expected behavior, observed behavior a
 
 Windows binaries are unsigned. Compare the SHA-256 checksum against a trusted copy. Protect the Windows account and verify SSH server fingerprints before connecting. Telnet, GNS3 Telnet consoles and raw TCP send plaintext. Use a trusted destination folder for transfers. Partial downloads and uploads are readable files.
 
+## 1.0.0 private candidate
+
+The Assistant requires explicit review in Rust before transmitting a request or launching a chosen executable. A local MCP server runs with your user rights. Use trusted software only. Bearer credentials are entered per request, pass through WebView memory and are excluded from saved settings. The client disables redirects and imposes size and time limits. No model output is dispatched to a terminal.
+
+The Windows dependency audit flagged six advisories on ZIP 2.6.1. This candidate upgrades to 9.10.0. The repeated scan reported no known vulnerabilities and one unmaintained transitive dependency, chrono 0.4.46 via russh-sftp. See THREAT-MODEL.md and FEATURE-STATUS.md for remaining risks. Audit results are point-in-time checks.
+
 ## Automation review for 0.9.0
 
 Treat all manifests, snippets and remote output as untrusted. The workflow parser rejects extra capabilities, embedded commands and unsupported settings. The Rust execution boundary independently checks the action, target session, service name, timeout and concurrent target limit. Local checks use fixed PowerShell expressions without loading profiles. SSH checks use separate exec channels and require a compatible Linux host. The server controls its command environment and output.

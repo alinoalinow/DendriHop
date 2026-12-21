@@ -1,5 +1,12 @@
 # Changes
 
+## 1.0.0 · Private candidate
+
+- Add optional GPT text streaming and reviewed MCP requests over stdio and HTTP.
+- Use binary frames for terminal output. Measure startup, working set and backend command latency.
+- Update ZIP handling for portable GNS3 files, add dependency checks and inventory third-party notices.
+- Adopt MIT for original project code and add portable packaging and release verification.
+
 ## 0.9.0
 
 - Add visual workflows for local Windows and Linux SSH checks with previews, approval gates, conditional steps, retry and timeout limits, cancellations and scheduled review.

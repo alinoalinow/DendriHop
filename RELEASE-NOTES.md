@@ -1,13 +1,9 @@
-# DendriHop 0.9.0 · Windows x64 preview
+# DendriHop 1.0.0 · Private Windows x64 candidate
 
-Choose DendriHop.exe for a standalone session or DendriHop-0.9.0-x64.msi for a per-user installation. Both require ConPTY and Microsoft Edge WebView2. Both are unsigned. Compare the SHA-256 digest with a trusted copy of SHA256SUMS.txt.
+Use the MSI for a per-user installation or extract the portable ZIP. The standalone EXE is also included. All builds require WebView2 and Windows ConPTY. Verify SHA256SUMS.txt before running. Back up profiles before switching versions.
 
-## Try a workflow
+This candidate includes the Automation and Operations panels, binary terminal output, updated GNS3 archive handling and optional GPT and MCP requests. Open Operations → Assistant to try them. Every request requires review.
 
-Open **Automation**, select **This PC**, then choose **Preview run**. Check the target and approve the system overview. The checks run independently of your terminal input. Use **Scripts** to save and copy snippets. Use **Extensions** to load API 1 workflow templates.
+Local tests passed for shells, restart, SSH, transfers, tunnels, automation and installer removal. GPT and MCP tests used local fixtures. The packages are unsigned. Live provider interoperability, hardware, end-to-end rendering and upgrade tests remain open. Combined idle memory exceeded the target. Read FEATURE-STATUS.md and SECURITY.md before use.
 
-Workflow checks cover hostname, clock, uptime, disk and service status on local Windows and connected Linux hosts. Execution is limited to two targets concurrently. Scheduled reviews require the open panel and manual approval. Do not store credentials in scripts.
-
-## Verification
-
-The packaged executable passed local startup, workflow, restart, SSH, console and transfer tests. The installer passed installation and removal tests. See [measurements](PERFORMANCE-0.9.0.md) for startup time and memory limits and [security notes](SECURITY.md) for trust boundaries.
+MIT covers original project code. Other components retain their respective licenses. This is a private evaluation build. Public distribution is pending approval and release review.

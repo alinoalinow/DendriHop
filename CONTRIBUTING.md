@@ -6,7 +6,7 @@ Keep fixtures synthetic. Include a regression test with fixes, commit both depen
 
 ## Before publishing
 
-Choose a project license, review third-party licenses and notices, and enable private vulnerability reporting. Run the Windows workflow on a clean runner, inspect the source archive, and verify version numbers and hashes. Sign executables before broad distribution. The workflow performs checks only and has read-only repository access.
+The project uses MIT. Review third-party licenses and notices, and enable private vulnerability reporting. Run the Windows workflow on a clean runner, inspect the source archive, and verify version numbers and hashes. Sign executables before broad distribution. The workflow performs checks only and has read-only repository access.
 
 ## Release packaging
 
@@ -14,4 +14,4 @@ Choose a project license, review third-party licenses and notices, and enable pr
 2. Run ./scripts/installer.ps1. This verifies a pinned WiX tool archive, then compiles and validates a per-user MSI.
 3. On a clean account run ./tests/installer.ps1 with the MSI path. This script checks the installed executable against the standalone copy, runs its smoke test and uninstalls only the package it installed.
 4. From a clean checkout with the version tag on HEAD, run ./scripts/package-release.ps1. Verify the source archive, SHA256SUMS.txt and release notes.
-5. For a GitHub preview, use the matching tag, mark the release as a pre-release and review RELEASE-NOTES.md. Attach only the MSI, EXE, source ZIP and SHA256SUMS.txt. Never upload build logs or the entire working folder.
+5. For a GitHub preview, use the matching tag, mark the release as a pre-release and review RELEASE-NOTES.md. Attach only the MSI, EXE, portable ZIP, source ZIP and SHA256SUMS.txt. Never upload build logs or the entire working folder.
