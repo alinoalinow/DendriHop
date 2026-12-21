@@ -6,5 +6,5 @@
   "type":"module",
   "scripts":{"build":"tsc --noEmit && vite build","test":"node --experimental-strip-types --test tests/*.mjs"},
   "dependencies":{"react":"^19","react-dom":"^19","@tauri-apps/api":"^2","@xterm/xterm":"^6","@xterm/addon-fit":"^0.11","@xterm/addon-search":"^0.16","lucide-react":"^0.544"},
-  "devDependencies":{"@types/react":"^19","@types/react-dom":"^19","typescript":"^5.9","vite":"^7"}
+  "devDependencies":{"@types/react":"^19","@types/react-dom":"^19","typescript":"^7.1","vite":"^7"}
 }
