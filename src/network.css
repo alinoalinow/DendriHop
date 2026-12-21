@@ -1,0 +1,12 @@
+.network{container-type:inline-size;overflow-wrap:anywhere}
+.network .netGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px;margin:12px 0}
+.network label{margin:0}
+.network .netGrid div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--edge);padding:9px 0}
+.network dt,.network small{color:var(--dim)}
+.network dd,.network .netGrid button{font:14px Consolas,monospace;margin:0;user-select:text;white-space:normal;text-align:left}
+.network .netGrid button{background:var(--canvas);color:var(--accent)}
+.network .route{display:grid;grid-template-columns:auto auto auto auto 1fr auto auto 1.5fr 78px;width:100%;white-space:normal;text-align:left;gap:9px;padding:13px;margin-bottom:8px;background:var(--canvas);border:1px solid var(--edge)}
+.network .route small{display:block;margin-top:4px}
+.network button:hover,.network button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent)}
+.network .live,.network .route svg,.network button[aria-pressed=true]{color:var(--accent)}
+@container(max-width:680px){.network .netGrid{grid-template-columns:1fr}.network .route{grid-template-columns:auto 1fr auto}.network .route svg,.network .route span:first-of-type{display:none}.network .netGrid div{flex-wrap:wrap}}

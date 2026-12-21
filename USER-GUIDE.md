@@ -17,6 +17,14 @@ Files stays attached to the numbered SSH session shown in its heading even while
 
 Snippets opens the script library. Copied commands holds up to 20 distinct non-parameterized script copies in memory until cleared or the window closes. Choosing a history item replaces the editor text without executing it. Saved scripts use plain text. Keep secrets out of scripts, history and the clipboard.
 
+## Network planning
+
+Use Operations → Network, or search Quick Open for Network planner. Start with 192.0.2.10/24. Compare with 192.0.2.64/26 to see containment. Select /26 as the child prefix to list the four subnets. Selecting a child makes it the new parent. Enter the original address again to return. Export page saves a plain text summary and the currently displayed child networks only. Keep these reports private.
+
+A bare address denotes one host. IPv4 /31 assumes point-to-point links and /32 denotes a single endpoint. IPv6 ranges include all addresses, without a broadcast address. Counts do not account for provider reservations or site policies.
+
+Choose View saved IPs to find matching numeric addresses without DNS. Clear the subnet checkbox to include hostnames and serial devices. Inventory shows saved paths, including jump hosts and proxies. The Open indicator matches SSH profile ID, host, port and username or a device profile ID. Changes to settings after connecting can differ from a live session. Unknown means no matching session is recorded. Selecting a row opens its editor for review. No connection is started.
+
 ## Finding sessions and profiles
 
 Use Quick Open in the header or press Ctrl+Shift+P. Filter by name, hostname or category. The first 100 matches are shown. Select a result with the arrow keys and press Enter. Escape dismisses the menu. Choosing a local shell starts it, while selecting an SSH profile opens the editor for review.

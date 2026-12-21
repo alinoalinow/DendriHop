@@ -1,5 +1,11 @@
 # Changes
 
+## 1.4.0 · Private evaluation
+
+- Add offline IPv4 and IPv6 calculations, network comparisons, paged subdivision and text reports.
+- Show configured SSH routes and saved devices alongside matching session status. Review a profile directly from inventory.
+- Add Quick Open navigation, network calculation tests and Windows executable checks.
+
 ## 1.3.0 · Private evaluation
 
 - Batch queued terminal output across local, SSH and console sessions. Avoid repeated resizing and initialize search on demand.

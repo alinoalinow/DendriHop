@@ -3,10 +3,12 @@ import {invoke} from "@tauri-apps/api/core"
 import {Activity,Download,X} from "lucide-react"
 import type {Tab} from "./terminal"
 
+import {NetworkPanel,type NetworkData} from "./NetworkPanel"
 import Assistant from "./Assistant"
 const tools={
  Monitor:[],
  Toolbox:["Ping","Trace","DNS","TCP","SSH","HTTP","HTTPS","TLS","Interfaces","Routes"],
+ Network:[],
  Docker:["Containers","Images","Stats","Logs","Inspect","Container shell","Start","Stop","Restart"],
  Kubernetes:["Contexts","Namespaces","Pods","Services","Deployments","Pod logs","Manifest","Rollout restart","Pod shell"],
  Cloud:["AWS","Azure","Google Cloud"],
@@ -16,6 +18,7 @@ const tools={
 }
 type Page=keyof typeof tools
 const tips:Record<Page,string>={
+ Network:"Plan subnets and review saved infrastructure paths locally.",
  Assistant:"Optional GPT and MCP requests · No automatic actions. Treat replies as untrusted text.",
  Monitor:"Linux over SSH · Read-only samples from all open SSH sessions. History stays in this panel.",
  Toolbox:"Check one authorized endpoint. HTTP uses HEAD, SSH checks the server banner. No login is attempted.",
@@ -83,9 +86,9 @@ function Monitor({tabs}:{tabs:Tab[]}){
  })}
  </>
 }
-export function Operations({tabs,close,terminal}:{tabs:Tab[],close:()=>void,terminal:(id:number,label:string)=>void}){
+export function Operations({tabs,close,terminal,data,startNetwork}:{data:NetworkData,startNetwork:boolean,tabs:Tab[],close:()=>void,terminal:(id:number,label:string)=>void}){
  const ref=useRef<HTMLDialogElement>(null)
- const [page,show]=useState<Page>("Monitor"),[action,choose]=useState("")
+ const [page,show]=useState<Page>(startNetwork?"Network":"Monitor"),[action,choose]=useState("")
  const [target,input]=useState(""),[port,setPort]=useState(443),[context,setContext]=useState(""),[namespace,setNamespace]=useState("default")
  const [result,display]=useState(""),[busy,setBusy]=useState(false),[watch,setWatch]=useState(false),[failed,fail]=useState(false)
  const baseline=useRef({key:"",text:""})
@@ -139,7 +142,7 @@ export function Operations({tabs,close,terminal}:{tabs:Tab[],close:()=>void,term
  <div className="oprow"><Activity/><strong>Operations</strong><button className="last" aria-label="Close operations" onClick={quit}><X/></button></div>
  <div className="oprow opnav">{(Object.keys(tools) as Page[]).map(k=><button disabled={frozen} key={k} className={page===k?"selected":""} onClick={()=>{if(k!==page){show(k);input("");select(tools[k][0]||"")}}}>{k}</button>)}</div>
  <p>{tips[page]}</p>
- {page==="Assistant"?<Assistant/>:page==="Monitor"?<Monitor tabs={tabs}/>:<>
+ {page==="Network"?<NetworkPanel data={data} save={exportText}/>:page==="Assistant"?<Assistant/>:page==="Monitor"?<Monitor tabs={tabs}/>:<>
  <fieldset disabled={frozen} className="oprow">
  <select aria-label="Operation" value={action} onChange={e=>{select(e.target.value);if(!network)input("")}}>{tools[page].map(k=><option key={k}>{k}</option>)}</select>
  {kube&&<><input aria-label="Context" placeholder="Context" value={context} onChange={e=>setContext(e.target.value)}/><input aria-label="Namespace" placeholder="Namespace" value={namespace} onChange={e=>setNamespace(e.target.value)}/></>}
@@ -160,4 +163,3 @@ export function Operations({tabs,close,terminal}:{tabs:Tab[],close:()=>void,term
  </>}
  </dialog>
 }
-

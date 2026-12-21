@@ -52,6 +52,7 @@ function App(){
   const [revision,reset]=useState(0)
   const [quick,setQuick]=useState(false)
   const [automation,setAutomation]=useState(false)
+  const [startNetwork,networkPage]=useState(false)
   const [ops,setOps]=useState(false)
   const [locked,lock]=useState(false)
   const [details,inspect]=useState(false)
@@ -281,7 +282,7 @@ function App(){
     }else setTabs(move(tabs,tabs.indexOf(source),tabs.indexOf(target)))
   }
   return <main className={[desk.light?"light":"",desk.compact?"dense":"",dragging?"dragging":""].join(" ")} onDragOver={e=>e.preventDefault()} onDrop={drop}>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.3.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.4.0</small>
       <button title="Home" aria-label="Home" className={!active&&home?"on":""} onClick={dashboard}><House/><span>Home</span></button>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
       <button className="last quickButton" disabled={!prefs} title={"Quick open · Ctrl+Shift+"+desk.quick} aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ {desk.quick}</kbd></button>
@@ -352,6 +353,7 @@ function App(){
       {label:"New SSH connection",kind:"Action",open:()=>editor()},
       {label:"Device console",kind:"Action",open:()=>openDevice([])},
       ...shells.map(s=>({label:names[s],kind:"Local shell",open:()=>void launch(s)})),
+      {label:"Network planner and inventory",kind:"Action",open:()=>{networkPage(true);setOps(true)}},
       {label:"Operations",kind:"Action",open:()=>setOps(true)},
       {label:"Automation",kind:"Action",open:()=>setAutomation(true)},
       {label:"Workspaces",kind:"Action",open:()=>openShelf(true)},
@@ -359,7 +361,13 @@ function App(){
       ...list.map(s=>({label:s.profile.name+" · "+s.profile.host,kind:"SSH profile",open:()=>editor(s)})),
       ...library.devices.map(d=>({label:d.name,kind:"Device",open:()=>{presetDevice(d);openDevice([])}}))
     ]}/>}
-    {ops&&<Suspense fallback={null}><Operations tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setOps(false)} terminal={(id,label)=>{setOps(false);void add(id,"console",undefined,label).catch(e=>warn(String(e)))}}/></Suspense>}
+    {ops&&<Suspense fallback={null}><Operations startNetwork={startNetwork} data={{list,devices:library.devices,sessions:tabs,review:id=>{
+      setOps(false);networkPage(false)
+      const saved=list.find(s=>"ssh-"+s.profile.id===id)
+      if(saved)return editor(saved)
+      const device=library.devices.find(d=>"device-"+d.id===id)
+      if(device){presetDevice(device);openDevice([])}
+    }}} tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>{setOps(false);networkPage(false)}} terminal={(id,label)=>{setOps(false);networkPage(false);void add(id,"console",undefined,label).catch(e=>warn(String(e)))}}/></Suspense>}
     {tool && active && <Suspense fallback={null}><Workspace id={active.id} title={tool} endpoint={active.endpoint} close={()=>openTool(undefined)}/></Suspense>}
     {review && <dialog ref={dialog} onCancel={()=>setReview(undefined)}><h3>Review paste into {review.tab.endpoint} {review.tab.id}</h3>
       <p>Line breaks can execute commands. Control characters are shown escaped.</p>
