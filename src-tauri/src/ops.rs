@@ -531,17 +531,26 @@ pub fn tool_terminal(request: Request, tabs: Registry) -> Outcome<u32> {
 }
 
 #[tauri::command]
-pub async fn save_report(text: String) -> Outcome<()> {
+pub async fn save_report(text: String, workspace: Option<bool>) -> Outcome<()> {
     if text.len() > 32_000_000 {
         return Err("Report too large".into());
     }
+    let backup = workspace.unwrap_or(false);
+    let (name, ext) = if backup {
+        if text.len() > 1048576 || !text.starts_with("{\"format\":\"DendriHop-1\",") {
+            return Err("Invalid workspace backup".into());
+        }
+        ("DendriHop-workspaces.json", "json")
+    } else {
+        ("DendriHop-report.txt", "txt")
+    };
     let file = rfd::AsyncFileDialog::new()
-        .set_file_name("DendriHop-report.txt")
+        .set_file_name(name)
         .save_file()
         .await
         .ok_or("Cancelled")?;
-    if file.path().extension().and_then(|v| v.to_str()) != Some("txt") {
-        return Err("Use a .txt file".into());
+    if file.path().extension().and_then(|v| v.to_str()) != Some(ext) {
+        return Err(format!("Use a .{ext} file"));
     }
     file.write(text.as_bytes()).await.map_err(|e| e.to_string())
 }

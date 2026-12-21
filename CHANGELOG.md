@@ -1,5 +1,14 @@
 # Changes
 
+## 1.9.0 · Private evaluation
+
+- Save tab names, groups and pins in a layout. Restore them across restarts.
+- Search folders, protocols, ports and workspace names in Quick Open. Browse all results in pages of 50.
+- Show or hide Home counts and sessions, and move tools above sessions.
+- Filter snippets by command text or favorites and duplicate drafts.
+- Export and preview workspace backups before merging. Existing entries are preserved.
+- Refresh reattached terminal panes, label terminal inputs and improve keyboard focus and compact layouts.
+
 ## 1.8.0 · Private evaluation
 
 - Summarize saved profiles and open sessions in Inventory.

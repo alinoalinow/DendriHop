@@ -9,14 +9,14 @@ Follow [the build guide](BUILD-WINDOWS.md). Use synthetic data, trusted local fi
 | DendriHop.exe --smoke-test | Exit zero after shell output, resize, paste, isolation, Quick Open, Automation, Assistant initial state, loopback ping and workspace tests. |
 | tests/restart.ps1 | Distinct processes write and restore the test layout. |
 | tests/ssh_loopback.py | Ten SSH scenarios, agent and proxy fixtures, SSH workflow, monitoring, transfers, tunnels and local simulated network consoles. |
-| tests/installer.ps1 -Package release/1.8.0/DendriHop-1.8.0-x64.msi | Checks for existing installations, installs for the test user, verifies the binary hash, shortcut, registry and startup, then removes the test installation. |
+| tests/installer.ps1 -Package release/1.9.0/DendriHop-1.9.0-x64.msi | Checks for existing installations, installs for the test user, verifies the binary hash, shortcut, registry and startup, then removes the test installation. |
 | tests/performance.ps1 | Five starts and process-tree CPU and working-set statistics. Close other builds or set WEBVIEW2_USER_DATA_FOLDER to a separate test directory. |
 
-The 1.8.0 executable checks Home and both themes at stage 56, numbered tab selection, keyboard cycling, group visibility, keyboard tab moves and synthetic drag-to-split at stage 57. The isolated SSH fixture checks the nonmodal file panel against a local SFTP directory. Manually check physical monitor changes, real drag gestures and screen reader behavior before distribution.
+The 1.9.0 executable checks Home and both themes at stage 56, numbered tab selection, keyboard cycling, group visibility, keyboard tab moves and synthetic drag-to-split at stage 57. The isolated SSH fixture checks the nonmodal file panel against a local SFTP directory. Manually check physical monitor changes, real drag gestures and screen reader behavior before distribution.
 
 Packaging requires Python 3.11 or newer for scripts/inventory.py. The portable ZIP carries SBOM.json and the release guide.
 
-Run ./tests/portable.ps1 after packaging. It verifies hashes, expands the portable archive and checks its executable using an isolated WebView2 profile. Test shared-profile compatibility separately by launching the 1.8.0 smoke test alongside a 1.0.0 or 0.9.0 desktop window. Do not edit saved data simultaneously.
+Run ./tests/portable.ps1 after packaging. It verifies hashes, expands the portable archive and checks its executable using an isolated WebView2 profile. Test shared-profile compatibility separately by launching the 1.9.0 smoke test alongside a 1.0.0 or 0.9.0 desktop window. Do not edit saved data simultaneously.
 
 Run the release Rust test executable with --ignored measure_pty --nocapture to measure four local command sessions. See [measurements](PERFORMANCE-1.3.0.md).
 
@@ -39,3 +39,7 @@ The fixed --smoke-test sustained workload launches eight local cmd.exe shells wi
 ## Network management
 
 The executable check at stage 57 also opens Health, explores a synthetic GNS3 link, saves a configuration to the isolated test database and compares a changed draft. tests/infrastructure.mjs covers limits, link validation, route grouping, line alignment and event retention. Rust configs tests check protected readback, metadata changes, deletion and input limits. Use disposable data to evaluate real device exports separately.
+
+## Workspace productivity checks
+
+Run npm test to exercise multi-term search beyond 100 results, widget migration, backup round trips, field filtering and conflict handling. Stage 54 of the executable test uses an isolated synthetic file to exercise import without launch. The restart test verifies a custom tab label and split restoration. Check the native Save dialog manually with a disposable layout and review the exported metadata before moving it to another account.

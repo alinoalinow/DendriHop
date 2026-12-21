@@ -1,8 +1,10 @@
-# DendriHop 1.8.0 · Private Windows x64 build
+# DendriHop 1.9.0 · Private Windows x64 build
 
-- Summarize saved profiles and open sessions in Inventory.
-- Explore saved paths and GNS3 links one node at a time. Review a Telnet console before opening it.
-- Save protected configuration versions from pasted text or local files and compare lines.
-- View session output counts, time since last output and the latest 100 local events.
+- Save tab names, groups and pins in a layout. Restore them across restarts.
+- Search folders, protocols, ports and workspace names in Quick Open. Browse all results in pages of 50.
+- Show or hide Home counts and sessions, and move tools above sessions.
+- Filter snippets by command text or favorites and duplicate drafts.
+- Export and preview workspace backups before merging. Existing entries are preserved.
+- Refresh reattached terminal panes, label terminal inputs and improve keyboard focus and compact layouts.
 
-Unsigned for private testing. Health uses session activity. Backups require sanitized input and stay on this Windows account. Live device and GNS3 lab tests remain pending.
+Unsigned for private testing. Treat the JSON backup as private. It contains device settings and addresses and requires matching SSH profiles for remote layouts.

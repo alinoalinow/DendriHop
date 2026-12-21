@@ -1,6 +1,6 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
-import {sessionGroups,sessionIndex,pollDelay,move,remember,decodeDesk,defaults} from "../src/desk.ts"
+import {searchItems,sessionGroups,sessionIndex,pollDelay,move,remember,decodeDesk,defaults} from "../src/desk.ts"
 test("dashboard loads only known preferences and complete distinct bindings",()=>{
  assert.deepEqual(decodeDesk("invalid"),defaults)
  assert.deepEqual(decodeDesk(JSON.stringify({...defaults,quick:"V",light:true,password:"x"})),{...defaults,light:true})
@@ -60,4 +60,17 @@ test("terminal preferences reject malformed values",()=>{
  assert.equal(decodeDesk('{"cursor":"bar","spacing":15}').cursor,"bar")
  assert.equal(decodeDesk('{"spacing":15}').spacing,15)
  assert.deepEqual(decodeDesk('{"cursor":"hidden","spacing":99,"reader":1,"blink":"false"}'),defaults)
+})
+
+test("multi-word profile search includes metadata and all matches",()=>{
+ const profiles=Array.from({length:130},(_,i)=>({label:"Router "+i,kind:"SSH profile",detail:"lab 2222"}))
+ assert.equal(searchItems(profiles,"2222 LAB ssh").length,130)
+ assert.equal(searchItems(profiles,"Router 12")[0].label,"Router 12")
+ assert.equal(searchItems(profiles,"2222 prod").length,0)
+})
+test("widget settings migrate and reject invalid booleans",()=>{
+ const prefs=decodeDesk('{"showOverview":false,"toolsFirst":true,"showSessions":"no"}')
+ assert.equal(prefs.showSessions,true)
+ assert.equal(prefs.toolsFirst,true)
+ assert.equal(prefs.showOverview,false)
 })

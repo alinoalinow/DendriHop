@@ -61,7 +61,7 @@ See [settings](SETTINGS-REFERENCE.md), [device consoles](README.md#device-consol
 
 ## Working with multiple terminals
 
-The sidebar groups sessions by SSH folder, SSH, Devices or Local. Expand a group to see the tab numbers. To regroup a session, select its tab, open Settings → Terminal and enter a session group. Use the same name on another session to group them together. Clear the field to return to automatic grouping. Custom names last for the current session and do not change saved profiles or workspace files.
+The sidebar groups sessions by SSH folder, SSH, Devices or Local. Expand a group to see the tab numbers. To regroup a session, select its tab, open Settings → Terminal and enter a session group. Use the same name on another session to group them together. Clear the field to return to automatic grouping. Settings → Terminal also lets you rename a tab and pin it in Home and the sidebar. Saving a layout preserves tab names, custom groups and pins. The numbered tab strip retains its order.
 
 Press Ctrl+Shift+1 through 8 in a terminal or on Home to select a tab by its position. Ctrl+Shift+Page Up and Ctrl+Shift+Page Down wrap around the tab strip. Reordering tabs changes their numbers.
 
@@ -89,3 +89,15 @@ Versions are grouped by name, protocol and endpoint. Matching labels share a his
 ### Health and events
 
 Select **Events** in the footer or **Health** under Network. Open this view to refresh session state, received byte counts and time since the last terminal output every second. Silence alone does not establish an outage. The event list holds up to 100 session and backup events in this window. Clear notifications to empty the list. Closing the window also clears it.
+
+## Workspace backups
+
+1. Save a layout in Workspaces. Expand Back up or import workspaces and select Save backup. Keep the JSON file private. It includes device settings, layout and tab names, groups, pins and SSH endpoint references. It omits credentials, key paths, snippets, scrollback, live processes and configuration versions.
+2. To recover entries, choose Import JSON. Review the proposed additions. Matching entries are skipped. Conflicting layouts, conflicting devices or SSH references without the same ID, name, host and port stop the import. Recreate missing SSH profiles separately. A backup is limited to 1 MiB, 200 layouts and 1,000 devices.
+3. Select Import new entries. Nothing connects automatically. Select Restore on a layout to open new local shells and review any remote connections.
+
+## Finding and organizing work
+
+Use Customize → Interface to show session and profile widgets or place Tools first. Select a count for a shortcut. Quick Open accepts terms in any order, such as “lab 22 ssh”. Use arrow keys to navigate all results or page through them. Selecting a workspace highlights it for review.
+
+In Snippets, search by name or body. Choose a saved script and select Favorite. Favorites appear first. Use Favorites only to narrow the list. Duplicate copies the current editor text into a new draft. Check the name and select Save. New script clears the editor. Scripts remain plain text. Avoid sensitive values in commands and labels.

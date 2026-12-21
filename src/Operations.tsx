@@ -66,7 +66,7 @@ function Monitor({tabs}:{tabs:Tab[]}){
  <div className="oprow">
  <button onClick={()=>setPause(!pause)}>{pause?"Start monitoring":"Pause"}</button>
  <label>Refresh <select value={seconds} onChange={e=>interval(+e.target.value)}>{[5,10,30,60].map(s=><option key={s} value={s}>{s}s</option>)}</select></label>
- <label>Alert at <input type="number" min={1} max={100} value={limit} onChange={e=>threshold(Math.min(100,Math.max(1,+e.target.value)))}/>%</label>
+ <label>Alert at (%) <input type="number" min={1} max={100} value={limit} onChange={e=>threshold(Math.min(100,Math.max(1,+e.target.value)))}/></label>
  <button className="last" onClick={()=>exportText(JSON.stringify(history,null,2))}><Download/>Export history</button>
  </div>
  {!tabs.length&&<div className="opempty"><Activity/><h3>No live SSH sessions</h3>Connect to a Linux server, then return to Monitor.</div>}

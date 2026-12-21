@@ -1,4 +1,4 @@
-export const defaults={light:false,compact:false,showSaved:true,showTools:true,startSSH:false,reviewPaste:false,copyHistory:false,reader:false,contrast:false,blink:true,spacing:10,cursor:'block' as 'block'|'bar'|'underline',quick:"P",newTab:"T",find:"F",close:"W",copy:"C"}
+export const defaults={light:false,compact:false,showOverview:true,showSessions:true,toolsFirst:false,showSaved:true,showTools:true,startSSH:false,reviewPaste:false,copyHistory:false,reader:false,contrast:false,blink:true,spacing:10,cursor:'block' as 'block'|'bar'|'underline',quick:"P",newTab:"T",find:"F",close:"W",copy:"C"}
 export type Desk=typeof defaults
 export const bindings={quick:"Quick open",newTab:"New session",find:"Find",close:"Close",copy:"Copy"}
 export const commands=Object.keys(bindings) as (keyof typeof bindings)[]
@@ -6,7 +6,7 @@ export function decodeDesk(raw:string|null):Desk{
  const d={...defaults}
  try{
   const x=JSON.parse(raw||"{}")
-  for(const k of ["light","compact","showSaved","showTools","startSSH","reviewPaste","copyHistory","reader","contrast","blink"] as const)if(typeof x[k]==="boolean")d[k]=x[k]
+  for(const k of ["light","compact","showOverview","showSessions","toolsFirst","showSaved","showTools","startSSH","reviewPaste","copyHistory","reader","contrast","blink"] as const)if(typeof x[k]==="boolean")d[k]=x[k]
   if(Number.isInteger(x.spacing)&&x.spacing>=10&&x.spacing<=16)d.spacing=x.spacing
   if(["block","bar","underline"].includes(x.cursor))d.cursor=x.cursor
   const keys=commands.map(k=>x[k])
@@ -43,4 +43,14 @@ export function sessionGroups<T extends {group:string}>(tabs:T[]){
    else groups.set(tab.group,[tab])
  }
  return [...groups]
+}
+
+export function searchItems<T extends {label:string,kind:string,detail?:string}>(items:T[],query:string){
+ const q=query.trim().toLowerCase(),terms=q.split(/\s+/)
+ if(!q)return items
+ return items.map(item=>{
+   const label=item.label.toLowerCase()
+   const text=[label,item.kind,item.detail].join(" ").toLowerCase()
+   return {item,score:!terms.every(t=>text.includes(t))?0:label===q?4:label.startsWith(q)?3:label.includes(q)?2:1}
+ }).filter(r=>r.score).sort((a,b)=>b.score-a.score).map(r=>r.item)
 }

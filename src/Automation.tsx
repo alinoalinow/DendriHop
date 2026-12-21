@@ -1,3 +1,4 @@
+import {searchItems} from "./desk"
 import {likelySecret} from "./security"
 import {useEffect,useRef,useState} from "react"
 import {invoke} from "@tauri-apps/api/core"
@@ -8,7 +9,7 @@ import {brief,type Summary,starter,step,actions,conditions,parse,validate,render
 import "./automation.css"
 
 const key="dh.automation.1"
-type Book={plans:Plan[],snippets:{name:string,body:string}[]}
+type Book={plans:Plan[],snippets:{name:string,body:string,favorite?:boolean}[]}
 function read():Book{
  const raw=localStorage.getItem(key)
  if(!raw)return {plans:[],snippets:[]}
@@ -16,20 +17,25 @@ function read():Book{
  if(!Array.isArray(b.plans)||!Array.isArray(b.snippets)||b.plans.length>50||b.snippets.length>50)throw Error("Invalid library")
  b.plans.forEach(validate)
  for(const s of b.snippets){
-  if(typeof s.name!=="string"||typeof s.body!=="string")throw Error("Invalid snippet")
+  if(s.favorite!==undefined&&typeof s.favorite!=="boolean"||typeof s.name!=="string"||typeof s.body!=="string")throw Error("Invalid snippet")
   renderSnippet(s.body,"sample")
  }
  return b
 }
 export default function Automation({tabs,close,journal,scripts,history,recordCopy,clear}:{journal:boolean,scripts:boolean,history:string[],recordCopy:(s:string)=>void,clear:()=>void,tabs:Tab[],close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null)
+ const isolated=useRef(false)
  const [book,setBook]=useState<Book>({plans:[],snippets:[]}),[writable,enable]=useState(false)
  const [page,show]=useState(journal?"Journal":scripts?"Scripts":"Workflow"),[plan,set]=useState<Plan>(starter)
  const [summary,report]=useState<(Summary&{retry:Target[]})>()
  const [draft,prepare]=useState("")
  const [targets,pick]=useState<Target[]>([]),[service,parameter]=useState("")
  const [manifest,edit]=useState(JSON.stringify(starter,null,2))
+ const [needle,filter]=useState(""),[only,restrict]=useState(false)
+ const matches=searchItems(book.snippets.map((s,i)=>({label:s.name,detail:s.body,kind:s.favorite?"favorite":"",i,favorite:s.favorite})).filter(s=>!only||s.favorite),needle)
+   .sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite))
  const [title,name]=useState(""),[body,write]=useState(""),[variable,bind]=useState("")
+ const savedSnippet=book.snippets.find(s=>s.name===title)
  const [time,schedule]=useState(""),[review,display]=useState(""),[busy,lock]=useState(false)
  const [log,record]=useState(""),[error,warn]=useState("")
  const controller=useRef<AbortController|null>(null)
@@ -38,16 +44,17 @@ export default function Automation({tabs,close,journal,scripts,history,recordCop
  useEffect(()=>{
    ref.current?.showModal()
    invoke<boolean>("smoke_mode").then(test=>{
-    if(test)return
+    if(test){isolated.current=true;enable(true);return}
     try{setBook(read());enable(true)}catch{warn("Could not read the library. Saving is disabled to preserve your data.")}
    })
    return ()=>clearTimeout(pending.current)
  },[])
  function save(b:Book){
    if(!writable)return
-   if(JSON.stringify(read())!==JSON.stringify(book))throw Error("Library changed in another window. Reopen Automation.")
+   if(!isolated.current&&JSON.stringify(read())!==JSON.stringify(book))throw Error("Library changed in another window. Reopen Automation.")
    if(b.plans.length>50||b.snippets.length>50)throw Error("Limit of 50 entries per library")
-   localStorage.setItem(key,JSON.stringify(b));setBook(b)
+   if(!isolated.current)localStorage.setItem(key,JSON.stringify(b))
+   setBook(b)
  }
  function attempt(f:()=>void){warn("");try{f()}catch(e){warn(String(e))}}
  function patch(change:Partial<Plan>){set({...plan,...change})}
@@ -89,7 +96,7 @@ export default function Automation({tabs,close,journal,scripts,history,recordCop
    renderSnippet(body,"sample")
    if(!title.trim())throw Error("Enter a name")
    if(book.snippets.some(s=>s.name===title)&&!confirm("Replace saved snippet?"))return
-   save({...book,snippets:[{name:title,body},...book.snippets.filter(s=>s.name!==title)]})
+   save({...book,snippets:[{name:title,body,favorite:savedSnippet?.favorite??false},...book.snippets.filter(s=>s.name!==title)]})
  }
  return <dialog className="ops flow" ref={ref} onCancel={e=>{if(busy){e.preventDefault();cancel()}else close()}}>
  <div className="oprow"><Workflow/><strong>Automation</strong>
@@ -148,12 +155,19 @@ export default function Automation({tabs,close,journal,scripts,history,recordCop
  </>}
  {page==="Scripts"&&<>
  <p>Save commands or multiline scripts locally as plain text. Keep credentials out. Use {"{{value}}"} for a parameter. Copying never runs a script.</p>
- <div className="oprow"><select aria-label="Saved scripts" value="" onChange={e=>{const s=book.snippets[+e.target.value];name(s.name);write(s.body);bind("")}}><option value="" disabled>Saved scripts…</option>{book.snippets.map((s,i)=><option key={i} value={i}>{s.name}</option>)}</select>
- <input placeholder="Script name" maxLength={60} value={title} onChange={e=>name(e.target.value)}/>
+ <div className="oprow">
+ <input type="search" aria-label="Search scripts" placeholder="Search names and commands" value={needle} onChange={e=>filter(e.target.value)}/>
+ <button aria-pressed={only} onClick={()=>restrict(!only)}>Favorites only</button>
+ <small role="status">{matches.length} of {book.snippets.length}</small>
+ <button onClick={()=>{name("");write("");bind("")}}>New script</button></div>
+ <div className="oprow"><select aria-label="Saved scripts" value="" onChange={e=>{const s=book.snippets[+e.target.value];name(s.name);write(s.body);bind("")}}><option value="" disabled>Saved scripts…</option>{matches.map(s=><option key={s.i} value={s.i}>{s.favorite?"★ ":""}{s.label}</option>)}</select>
+ <input aria-label="Script name" placeholder="Script name" maxLength={60} value={title} onChange={e=>name(e.target.value)}/>
  <button disabled={!writable} onClick={()=>attempt(saveSnippet)}>Save</button>
+ <button disabled={!writable||!savedSnippet} aria-pressed={!!savedSnippet?.favorite} onClick={()=>attempt(()=>save({...book,snippets:book.snippets.map(s=>s===savedSnippet?{...s,favorite:!s.favorite}:s)}))}>{savedSnippet?.favorite?"Unfavorite":"Favorite"}</button>
+ <button disabled={!body} onClick={()=>{name(title.slice(0,54)+" copy");bind("")}}>Duplicate</button>
  <button disabled={!writable||!book.snippets.some(s=>s.name===title)} onClick={()=>attempt(()=>{if(confirm("Delete saved script?"))save({...book,snippets:book.snippets.filter(s=>s.name!==title)})})}>Delete</button></div>
- <textarea placeholder="Command or script" value={body} maxLength={4096} onChange={e=>write(e.target.value)}/>
- <div className="oprow"><input placeholder="Parameter value" value={variable} onChange={e=>bind(e.target.value)}/>
+ <textarea aria-label="Command or script" placeholder="Command or script" value={body} maxLength={4096} onChange={e=>write(e.target.value)}/>
+ <div className="oprow"><input aria-label="Parameter value" placeholder="Parameter value" value={variable} onChange={e=>bind(e.target.value)}/>
  <button className="oprun" onClick={()=>attempt(()=>{const value=renderSnippet(body,variable);if(likelySecret(value))throw Error("Remove possible credentials before copying a script.");void navigator.clipboard.writeText(value).then(()=>{if(!body.includes("{{value}}"))recordCopy(value)}).catch(()=>warn("Clipboard unavailable"))})}>Copy script</button></div>
  <details><summary>Copied commands · {history.length}</summary>
  <p>In memory only. Parameterized scripts and terminal keystrokes are excluded. Selecting a command fills the editor.</p>

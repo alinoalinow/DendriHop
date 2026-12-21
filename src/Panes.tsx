@@ -2,7 +2,9 @@ import React,{useEffect,useRef,useState} from "react"
 import {Columns2,Rows2,Square,X,LayoutGrid} from "lucide-react"
 import type {Tab} from "./terminal"
 import {Prefs,themes} from "./appearance"
-import {Layout} from "./layout"
+import {Layout,Library,backup,mergeBackup} from "./layout"
+import {invoke} from "@tauri-apps/api/core"
+import type {Saved} from "./profiles"
 import "./panes.css"
 
 export function Panes({tabs,current,focus,prefs,vertical,ratio,resize}:{tabs:Tab[],current:Tab,focus:(t:Tab)=>void,prefs:Prefs,vertical:boolean,ratio:number,resize:(n:number)=>void}){
@@ -66,21 +68,52 @@ export function Split({active,tabs,split,change}:{active:Tab,tabs:Tab[],split:bo
     {split&&<button title="Single pane" onClick={()=>change(false,active)}><Square/></button>}
   </div>
 }
-export function Shelf({layouts,save,remove,restore,close}:{layouts:Layout[],save:(name:string)=>void,remove:(name:string)=>void,restore:(l:Layout)=>Promise<void>,close:()=>void}){
+export function Shelf({library,list,importLibrary,wanted,save,remove,restore,close}:{library:Library,list:Saved[],importLibrary:(l:Library)=>void,wanted:string,save:(name:string)=>void,remove:(name:string)=>void,restore:(l:Layout)=>Promise<void>,close:()=>void}){
+  const layouts=[...library.layouts].sort((a,b)=>Number(b.name===wanted)-Number(a.name===wanted))
+  const [preview,stage]=useState<Library>()
+  async function transfer(file?:File){
+    lock(true);warn("");stage(undefined)
+    try{
+      if(!file){
+        await invoke("save_report",{workspace:true,text:backup(library,list)})
+        warn("Workspace backup saved.")
+      }else{
+        if(file.size>1048576)throw Error("Backup exceeds 1 MiB.")
+        stage(mergeBackup(new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer()),library,list))
+      }
+    }catch(e){warn(String(e))}finally{lock(false)}
+  }
   const [name,set]=useState(""),[error,warn]=useState(""),[busy,lock]=useState(false)
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>ref.current?.showModal(),[])
-  return <dialog className="tools" ref={ref} onCancel={e=>{e.preventDefault();if(!busy)close()}}>
-    <div><LayoutGrid/><strong>Workspaces</strong><button className="last" disabled={busy} onClick={close}><X/></button></div>
+  return <dialog className="tools shelf" aria-label="Workspaces" ref={ref} onCancel={e=>{e.preventDefault();if(!busy)close()}}>
+    <div><LayoutGrid/><strong>Workspaces</strong><button className="last" disabled={busy} aria-label="Close workspaces" onClick={close}><X/></button></div>
     <p>Save your open tabs and split layout. Restore opens fresh shells alongside existing tabs. Review SSH and device profiles before connecting.</p>
-    <fieldset disabled={busy}><div><input placeholder="Workspace name" maxLength={80} value={name} onChange={e=>set(e.target.value)}/>
+    <fieldset disabled={busy||!!preview}><div><input aria-label="Workspace name" placeholder="Workspace name" maxLength={80} value={name} onChange={e=>set(e.target.value)}/>
       <button className="go" disabled={!name.trim()} onClick={()=>{try{
         if(layouts.some(l=>l.name===name.trim())&&!confirm("Replace this workspace?"))return
         save(name.trim());set("");warn("")
       }catch(e){warn(String(e))}}}>Save layout</button></div>
-    {layouts.map(l=><div key={l.name}><strong>{l.name}</strong><small>{l.slots.length} tabs · {l.pair.length?(l.vertical?"Stacked":"Side by side"):"Single pane"}</small>
+    {layouts.map(l=><div className={wanted===l.name?"highlight":""} key={l.name}><strong>{l.name}</strong><small>{l.slots.length} tabs · {l.pair.length?(l.vertical?"Stacked":"Side by side"):"Single pane"}</small>
       <button className="last restore" onClick={()=>{lock(true);restore(l).then(close).catch(e=>{warn(String(e));lock(false)})}}>Restore</button>
       <button onClick={()=>{if(confirm("Delete "+l.name+"?"))try{remove(l.name)}catch(e){warn(String(e))}}}>Delete</button></div>)}</fieldset>
-    <output>{error}</output>
+    <details open={!!preview||undefined}><summary>Back up or import workspaces</summary>
+      <p>Plain JSON includes saved layouts, tab names, device settings and SSH endpoint references. Keep it private. Credentials, terminal text and snippets are excluded.</p>
+      <fieldset disabled={busy}>
+       <div><button disabled={!!preview} onClick={()=>transfer()}>Save backup</button>
+       <label>Import JSON<input type="file" accept=".json" onChange={e=>{
+        const f=e.target.files?.[0];e.target.value="";if(f)void transfer(f)
+       }}/></label></div>
+       {preview&&<>
+        <p>New layouts · {preview.layouts.slice(library.layouts.length).map(l=>l.name).join(", ")||"None"}</p>
+        <p>New devices · {preview.devices.slice(library.devices.length).map(d=>d.name+" ("+d.settings.host+")").join(", ")||"None"}</p>
+        <div><button onClick={()=>stage(undefined)}>Cancel</button>
+        <button className="merge" disabled={preview.layouts.length===library.layouts.length&&preview.devices.length===library.devices.length} onClick={()=>{
+          try{importLibrary(preview);stage(undefined);warn("Imported. No sessions opened.")}catch(e){warn(String(e))}
+        }}>Import new entries</button></div>
+       </>}
+      </fieldset>
+    </details>
+    <output role="status">{error}</output>
   </dialog>
 }

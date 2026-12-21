@@ -119,7 +119,7 @@ export async function testLayout(phase:string|null,stage:(n:number)=>void){
    if(!restore.parentElement?.textContent?.includes("Test layout"))throw Error("Saved layout missing")
    restore.click()
    await waitFor(".panes.stack .pane:nth-child(3) .xterm")
-   if(document.querySelectorAll(".tabs>div").length!==2||!document.querySelector(".tabs .selected")?.textContent?.includes("Command Prompt"))throw Error("Restored tab mismatch")
+   if(document.querySelectorAll(".tabs>div").length!==2||!document.querySelector(".tabs .selected")?.textContent?.includes("Test terminal"))throw Error("Restored tab mismatch")
    return
  }
  const device=await waitFor("aside button")
@@ -189,10 +189,23 @@ export async function testLayout(phase:string|null,stage:(n:number)=>void){
  ;(await waitFor("button[title='Split top and bottom']")).click()
  await waitFor(".panes.stack")
  stage(54)
+ ;(await waitFor("header button[title=Settings]")).click()
+ ;(await waitFor(".custom .line:nth-child(2) button:nth-child(2)")).click()
+ await typeValue(".custom input[placeholder='Automatic title']","Test terminal")
+ ;(await waitFor(".custom button[aria-label='Close settings']")).click()
+ await new Promise(resolve=>setTimeout(resolve,60))
  ;(await waitFor("button[title='Workspaces']")).click()
  await typeValue("input[placeholder='Workspace name']","Test layout")
  ;(await waitFor(".tools .go")).click()
  const restore=await waitFor(".tools .restore")
+ const input=await waitFor(".shelf input[type=file]") as HTMLInputElement
+ const fileData=new DataTransfer()
+ fileData.items.add(new File([JSON.stringify({format:"DendriHop-1",ssh:[],devices:[],layouts:[{name:"Imported",slots:[{shell:"cmd"}],active:0,pair:[],ratio:50,vertical:false}]})],"test.json"))
+ input.files=fileData.files
+ input.dispatchEvent(new Event("change",{bubbles:true}))
+ ;(await waitFor(".shelf .merge:enabled")).click()
+ await waitFor(".shelf fieldset:enabled .restore")
+ if(document.querySelectorAll(".shelf .restore").length!==2||document.querySelectorAll(".tabs>div").length!==2)throw Error("Workspace import")
  if(phase==="restart-write"){await new Promise(resolve=>setTimeout(resolve,1500));return}
  restore.click()
  await waitFor(".tabs>div:nth-child(4)")

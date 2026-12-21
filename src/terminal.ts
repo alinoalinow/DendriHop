@@ -22,6 +22,8 @@ export class Tab {
   host = document.createElement("div")
   deviceId?:string
   palette?:Prefs["palette"]
+  alias=""
+  pinned=false
   customGroup=""
   get group(){
     return this.customGroup.trim()||this.remote?.profile.folder.trim()||(this.remote?"SSH":this.shell==="console"?"Devices":"Local")
@@ -29,6 +31,7 @@ export class Tab {
   configure(d:Desk){
     const profile=this.remote?.profile
     this.term.options.screenReaderMode=d.reader
+    this.term.options.rescaleOverlappingGlyphs=true
     this.term.options.minimumContrastRatio=d.contrast?Math.max(4.5,profile?.contrast||1):profile?.contrast||1
     if(!profile){
       this.term.options.lineHeight=d.spacing/10
@@ -102,6 +105,7 @@ export class Tab {
     })
   }
   get title(){
+    if(this.alias)return this.alias
     return this.remote?(this.remote.profile.name||destination(this.remote.profile)):this.label||names[this.shell]
   }
   get endpoint(){
@@ -117,7 +121,12 @@ export class Tab {
     }
     this.observer.observe(this.host)
     this.fit.fit()
+    this.term.refresh(0,this.term.rows-1)
+    this.describe()
     if(focus)this.term.focus()
+  }
+  describe(){
+    this.term.textarea?.setAttribute("aria-label",this.title+" · "+this.endpoint+" · terminal "+this.id)
   }
   apply(p:Prefs,fit=true){
     const key=[p.font,this.remote?.profile.fontSize||p.size,this.palette||this.remote?.profile.palette||p.palette].join("/")

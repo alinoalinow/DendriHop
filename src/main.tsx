@@ -51,6 +51,7 @@ function App(){
   const [list,setList]=useState<Saved[]>([])
   const [editing,edit]=useState<Saved>()
   const [revision,reset]=useState(0)
+  const [initialSearch,prefill]=useState("")
   const [quick,setQuick]=useState(false)
   const [journal,openJournal]=useState(false)
   const [automation,setAutomation]=useState(false)
@@ -82,6 +83,7 @@ function App(){
   const [missing,noMatch]=useState(false)
   const [,redraw]=useState(0)
   const [library,setLibrary]=useState<Library>(empty)
+  const [wanted,want]=useState("")
   const [shelf,openShelf]=useState(false)
   const [preset,presetDevice]=useState<DeviceProfile>()
   const [pair,pairUp]=useState<Tab[]>([])
@@ -105,11 +107,19 @@ function App(){
   function saveLayout(name:string){
     const live=tabs.filter(t=>!t.ended)
     if(!live.length)throw Error("Open a session first.")
-    const snapshot=checkedLayout({name,slots:live.map(t=>({shell:t.shell,ref:t.deviceId??t.remote?.profile.id??undefined})),
+    const snapshot=checkedLayout({name,slots:live.map(t=>({shell:t.shell,alias:t.alias.trim(),group:t.customGroup.trim(),pinned:t.pinned,ref:t.deviceId??t.remote?.profile.id??undefined})),
       active:Math.max(0,live.indexOf(active!)),pair:splitting&&pair.every(t=>live.includes(t))?pair.map(t=>live.indexOf(t)):[],vertical,ratio})
     persist({...library,layouts:[snapshot,...library.layouts.filter(l=>l.name!==name)]})
   }
   function arrange(layout:Layout,opened:(Tab|undefined)[]){
+    opened.forEach((tab,i)=>{
+      if(!tab||pending?.opened.includes(tab))return
+      const slot=layout.slots[i]
+      tab.alias=slot.alias??""
+      tab.customGroup=slot.group??""
+      tab.pinned=!!slot.pinned
+      tab.describe()
+    })
     const panes=layout.pair.map(i=>opened[i])
     if(panes.length===2&&panes[0]&&panes[1]){
       pairUp([panes[0],panes[1]]);stack(layout.vertical);resize(layout.ratio)
@@ -286,7 +296,7 @@ function App(){
     {shell==="cmd"?<SquareTerminal/>:<Terminal/>}{names[shell]}<Plus className="last"/></button>
   function dashboard(){go(true);select(undefined);showSearch(false)}
   function snippets(){script(true);setAutomation(true)}
-  const actions=[()=>editor(),()=>launch("powershell"),()=>launch("cmd"),()=>openDevice([]),()=>openShelf(true),()=>setOps(true),snippets,()=>setAutomation(true),()=>showSettings(true)]
+  const actions=[()=>editor(),()=>launch("powershell"),()=>launch("cmd"),()=>openDevice([]),()=>openShelf(true),()=>setOps(true),snippets,()=>setAutomation(true),()=>showSettings(true),()=>{prefill("Device");setQuick(true)},()=>{prefill("SSH profile");setQuick(true)}]
   function stopDrag(){drag.current=undefined;mark(false)}
   function drop(e:React.DragEvent){
     e.preventDefault()
@@ -305,7 +315,7 @@ function App(){
     }else setTabs(move(tabs,tabs.indexOf(source),tabs.indexOf(target)))
   }
   return <main className={[desk.light?"light":"",desk.compact?"dense":"",dragging?"dragging":""].join(" ")} onDragOver={e=>e.preventDefault()} onDrop={drop}>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.8.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.9.0</small>
       <button title="Home" aria-label="Home" className={!active&&home?"on":""} onClick={dashboard}><House/><span>Home</span></button>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
       <button className="last quickButton" disabled={!prefs} title={"Quick open · Ctrl+Shift+"+desk.quick} aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ {desk.quick}</kbd></button>
@@ -327,9 +337,9 @@ function App(){
         </details><details open><summary>Local shells</summary>{shells.map(launcher)}</details>
         <details open><summary>Sessions · {tabs.length} / 8</summary>
         {!tabs.length&&<p className="emptySessions">No open sessions</p>}
-        {sessionGroups(tabs).map(([name,items])=><details className="sessionGroup" open key={name}>
+        {sessionGroups([...tabs].sort((a,b)=>Number(b.pinned)-Number(a.pinned))).map(([name,items])=><details className="sessionGroup" open key={name}>
           <summary>{name} · {items.length}</summary>
-          {items.map(t=><button key={t.id} aria-current={t===active} className={t===active?"on":""} title={t.endpoint} onClick={()=>{select(t);t.term.focus()}}><i className={t.ended?"off":""}/>{t.title} {t.id}<kbd className="last">{tabs.indexOf(t)+1}</kbd></button>)}
+          {items.map(t=><button key={t.id} aria-current={t===active} className={t===active?"on":""} title={t.endpoint} onClick={()=>{select(t);t.term.focus()}}><i className={t.ended?"off":""}/>{t.pinned&&<Star/>}{t.title} {t.id}<kbd className="last">{tabs.indexOf(t)+1}</kbd></button>)}
         </details>)}
         </details>{prefs && <div tabIndex={0} aria-valuemin={180} aria-valuemax={360} aria-valuenow={prefs.width} aria-orientation="vertical" onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();save({...prefs,width:Math.max(180,Math.min(360,prefs.width+(e.key==="ArrowRight"?10:-10)))})}}} role="separator" aria-label="Resize sidebar" className="grip" onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))setPrefs({...prefs,width:Math.max(180,Math.min(360,Math.round(e.clientX)))})}}
@@ -341,7 +351,7 @@ function App(){
           return <div key={t.id} data-tab={t.id} draggable onDragStart={e=>{drag.current=t;mark(true);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("application/x-dendrihop-tab",String(t.id))}} onDragEnd={stopDrag}
           onKeyDown={e=>{if(e.altKey&&e.shiftKey&&["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();setTabs(move(tabs,index,index+(e.key==="ArrowRight"?1:-1)))}}}
           className={t===active?"selected":""}>
-          <button aria-current={t===active} aria-keyshortcuts={"Control+Shift+"+(index+1)} title={t.endpoint+" · Drag to reorder or split · Alt+Shift+Arrow to move"} onClick={()=>select(t)}><Icon/>{t.title} {t.id}</button>
+          <button aria-current={t===active} aria-keyshortcuts={"Control+Shift+"+(index+1)} title={t.endpoint+" · Drag to reorder or split · Alt+Shift+Arrow to move"} onClick={()=>select(t)}>{t.pinned?<Star/>:<Icon/>}{t.title} {t.id}</button>
           <button title="Close session" aria-label={"Close "+t.title+" "+t.id} onClick={()=>close(t)}><X/></button></div>})}</div>
           <button title="New SSH connection" disabled={!prefs} onClick={()=>editor()}><Plus/></button>
           {active?.label?.startsWith("Serial · ")&&!active.ended&&<><button onClick={()=>serialControl(false)}>Signals</button><button onClick={()=>serialControl(true)}>Send break</button></>}
@@ -355,7 +365,7 @@ function App(){
           {missing && "No match"}<button title="Previous" onClick={()=>lookup(true)}><ChevronUp/></button>
           <button title="Next" onClick={()=>lookup()}><ChevronDown/></button>
           <button title="Close search" onClick={()=>{showSearch(false);active.term.focus()}}><X/></button></div>}
-        {!active&&prefs&&home&&<Home desk={desk} tabs={tabs} list={list} workspaces={library.layouts.length} edit={editor} select={select} run={n=>actions[n]()}/>}
+        {!active&&prefs&&home&&<Home desk={desk} tabs={tabs} list={list} workspaces={library.layouts.length} devices={library.devices.length} edit={editor} select={select} run={n=>actions[n]()}/>}
         {!active && prefs && !home && <Suspense fallback={<p role="status">Opening SSH settings…</p>}><Connections list={list} key={revision} saved={editing} lock={lock} refresh={reload}
           close={tabs.length?()=>select(tabs.at(-1)):undefined}
           opened={(result,profile)=>void add(result.id,"ssh",{profile,details:result.details}).catch(e=>warn(String(e)))}/></Suspense>}
@@ -369,10 +379,10 @@ function App(){
     </section>
     <footer><i className={active?.ended?"off":""}/>{active?(active.ended?"Exited · ":"")+active.endpoint:"Ready"}<span className="last">{active && active.term.cols+" × "+active.term.rows}</span>{active?.remote?"SSH-2":active?.label?"Unencrypted":"Windows"}<button className="eventButton" disabled={locked} aria-label="Session health and notifications" onClick={()=>{showHealth(true);networkPage(true);setOps(true)}}>Events · {notes.length}</button></footer>
     {settings&&prefs&&<Customize active={active} refresh={refresh} prefs={prefs} save={save} desk={desk} update={update} close={()=>showSettings(false)}/>}
-    {shelf&&<Shelf layouts={library.layouts} close={()=>openShelf(false)} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
+    {shelf&&<Shelf library={library} list={list} importLibrary={persist} wanted={wanted} close={()=>{openShelf(false);want("")}} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
     {prefs && device && <Suspense fallback={null}><Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);void add(id,"console",undefined,label,ref).catch(e=>warn(String(e)))}}/></Suspense>}
     {automation&&<Suspense fallback={null}><Automation journal={journal} scripts={scripts} history={history} recordCopy={text=>latest.current.copyHistory&&record(h=>remember(h,text))} clear={()=>record([])} tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>{setAutomation(false);script(false);openJournal(false)}}/></Suspense>}
-    {quick&&<QuickOpen close={()=>setQuick(false)} items={[
+    {quick&&<QuickOpen initial={initialSearch} close={()=>{setQuick(false);prefill("")}} items={[
       {label:"Home",kind:"Action",open:dashboard},
       {label:"Scripts and snippets",kind:"Action",open:snippets},
       {label:"Settings",kind:"Action",open:()=>showSettings(true)},
@@ -384,9 +394,10 @@ function App(){
       {label:"Troubleshooting journal",kind:"Action",open:()=>{openJournal(true);setAutomation(true)}},
       {label:"Automation",kind:"Action",open:()=>setAutomation(true)},
       {label:"Workspaces",kind:"Action",open:()=>openShelf(true)},
-      ...tabs.map(t=>({label:t.title+" · "+t.id,kind:t.ended?"Exited":"Session",open:()=>select(t)})),
-      ...list.map(s=>({label:s.profile.name+" · "+s.profile.host,kind:"SSH profile",open:()=>editor(s)})),
-      ...library.devices.map(d=>({label:d.name,kind:"Device",open:()=>{presetDevice(d);openDevice([])}}))
+      ...tabs.map(t=>({label:t.title+" · "+t.id,detail:t.group+" · "+t.endpoint+(t.pinned?" · pinned":""),kind:t.ended?"Exited":"Session",open:()=>select(t)})),
+      ...list.map(s=>({label:s.profile.name+" · "+s.profile.host,detail:[s.profile.folder,s.profile.port,s.profile.favorite?"favorite":""].filter(Boolean).join(" · "),kind:"SSH profile",open:()=>editor(s)})),
+      ...library.layouts.map(l=>({label:l.name,kind:"Workspace",detail:l.slots.length+" tabs",open:()=>{want(l.name);openShelf(true)}})),
+      ...library.devices.map(d=>({label:d.name,detail:[d.settings.protocol,d.settings.host,d.settings.protocol==="Serial"?"":d.settings.port].filter(Boolean).join(" · "),kind:"Device",open:()=>{presetDevice(d);openDevice([])}}))
     ]}/>}
     {ops&&<Suspense fallback={null}><Operations startNetwork={startNetwork} data={{list,devices:library.devices,sessions:tabs,notes,notify,health,clear:()=>setNotes([]),console:launch=>{
       setOps(false);networkPage(false);presetDevice(undefined);openDevice(launch)

@@ -1,4 +1,4 @@
-# DendriHop 1.8.0 · Private test candidate
+# DendriHop 1.9.0 · Private test candidate
 
 A Windows x64 SSH and local terminal built with Rust, russh, Tauri 2, React and xterm.js. This unsigned development build needs Microsoft Edge WebView2 and Windows ConPTY. Use a standard Windows account.
 
@@ -6,7 +6,7 @@ A Windows x64 SSH and local terminal built with Rust, russh, Tauri 2, React and 
 
 [Architecture](ARCHITECTURE.md) · [Threat model](THREAT-MODEL.md) · [Build](BUILD-WINDOWS.md) · [Tests](TESTING.md) · [1.3.0 performance baseline](PERFORMANCE-1.3.0.md) · [Third-party notices](THIRD-PARTY-NOTICES.md) · [Release checklist](RELEASE-CHECKLIST.md)
 
-**New in 1.8.0** — Open Operations → Network for the device dashboard, route map, GNS3 link explorer and protected configuration comparisons. Select Events in the status bar for session activity and notifications. See [Network management](USER-GUIDE.md#network-management).
+**New in 1.9.0** — Save named and pinned tabs with your layouts, back up workspaces, customize the dashboard and organize snippets. See [Workspace backups](USER-GUIDE.md#workspace-backups) and the [interface audit](UI-AUDIT-1.9.0.md).
 
 Run the local eight-session workload with ./tests/sustained.ps1 after packaging. See [measurements and limitations](PERFORMANCE-1.3.0.md). Screenshots show the earlier 1.2.0 interface.
 
@@ -20,13 +20,13 @@ Use **Operations → Network** for offline IPv4 and IPv6 planning and a filterab
 
 **Operations → Assistant** supports optional [GPT streaming](AI-INTEGRATION.md) and [MCP requests](MCP-INTEGRATION.md). Review every destination. No request is sent on startup. The assistant does not execute model output.
 
-Press **Ctrl+Shift+P** for Quick Open. Search for a terminal, saved SSH profile, device or tool. Use the arrow keys to select a result, Enter to open it and Escape to dismiss. Profiles open for review.
+Press **Ctrl+Shift+P** for Quick Open. Search for a terminal, SSH profile, device, workspace or tool. Combine folder, address, port and protocol terms. Use the arrow keys to select a result, Enter to open it and Escape to dismiss. Profiles open for review.
 
 ![DendriHop connection editor in a desktop layout with example placeholders](connection-editor.png)
 
 See the [security review guide](SECURITY-REVIEW-1.6.0.md) for privacy controls, dependency inventory and outstanding review work.
 
-## Installing v1.8.0
+## Installing v1.9.0
 
 Choose the per-user Windows x64 MSI for a Start menu shortcut or run the standalone executable. The MSI installs to the current user's `%LOCALAPPDATA%\DendriHop Desktop` folder. Remove it through Windows Installed apps. Uninstall preserves settings, trusted host keys and the vault. Install Microsoft Edge WebView2 Runtime separately if missing. The MSI and EXE are unsigned. Check release hashes against a trusted copy.
 
@@ -139,7 +139,7 @@ See the [0.5.0 security review](SECURITY-REVIEW-0.5.0.md) for scope and residual
 
 Use Windows x64 with a recent stable Rust MSVC toolchain, Visual Studio C++ Build Tools, Windows SDK, WebView2 and Node.js 24 with npm. From the project directory in PowerShell run `./scripts/build.ps1`. Initial dependency downloads require network access. The script runs the paste tests, strict TypeScript check, frontend bundle, Rust tests, release build and executable smoke test.
 
-Run ./scripts/installer.ps1 after building to generate the MSI with a pinned WiX package. On an account without DendriHop installed, ./tests/installer.ps1 -Package release/1.8.0/DendriHop-1.8.0-x64.msi installs, checks and removes the test package.
+Run ./scripts/installer.ps1 after building to generate the MSI with a pinned WiX package. On an account without DendriHop installed, ./tests/installer.ps1 -Package release/1.9.0/DendriHop-1.9.0-x64.msi installs, checks and removes the test package.
 
 The executable is written to `src-tauri/target/release/DendriHop.exe`. Running it with `--smoke-test` uses an in-memory preference database and tests local shells with fixed arithmetic commands, then opens temporary shells to test splits and workspace restoration. It checks terminal output and exits with status zero on success. A normal launch opens Home or the configured SSH editor.
 

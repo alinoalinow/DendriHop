@@ -57,3 +57,7 @@ See [the earlier review](SECURITY-REVIEW-0.5.0.md) for background. Version 0.6.0
 Configuration text is encrypted using Windows DPAPI in preferences.db. The version number, device label and timestamp are visible and bound to the protected text. This is account-local storage. It does not protect against processes running as the same user, and copying the database alone is insufficient for disaster recovery. Plain text passes through the editor and Windows clipboard if pasted. Remove secrets before import. Pattern detection is incomplete.
 
 The map reads selected project data locally. It shows saved routes or project links. Review endpoints before connecting. Health tracks output metadata and session lifecycle events without recording terminal contents in the notifications list.
+
+## Workspace backups
+
+The optional JSON file contains plain-text infrastructure metadata, including hosts, names, groups and SSH reference IDs. The export selects explicit fields. Keep credentials out of user-entered labels. Store the file privately and import only trusted backups. Confirm each endpoint before reconnecting. Device and layout imports do not execute commands or initiate sessions.
