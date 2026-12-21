@@ -1,5 +1,8 @@
 import React,{useEffect,useRef,useState} from "react"
-import {Operations} from "./Operations"
+import {lazy,Suspense} from "react"
+const Automation=lazy(()=>import("./Automation"))
+const Operations=lazy(()=>import("./Operations").then(m=>({default:m.Operations})))
+import "./operations.css"
 import {Device,Workspace,Launch} from "./Tools"
 import {runSmokeTest} from "./smoke"
 import {createRoot} from "react-dom/client"
@@ -30,6 +33,7 @@ function App(){
   const [list,setList]=useState<Saved[]>([])
   const [editing,edit]=useState<Saved>()
   const [revision,reset]=useState(0)
+  const [automation,setAutomation]=useState(false)
   const [ops,setOps]=useState(false)
   const [locked,lock]=useState(false)
   const [details,inspect]=useState(false)
@@ -127,6 +131,9 @@ function App(){
       if(enabled)void runSmokeTest(p,phase)
     })
   }).catch(e=>warn(String(e)))},[])
+  const idle=!tabs.length&&!ops&&!automation&&!device
+  useEffect(()=>{void invoke("memory_mode",{idle})},[idle])
+  useEffect(()=>{if(prefs)requestAnimationFrame(()=>requestAnimationFrame(()=>void invoke("ui_ready")))},[!!prefs])
   useEffect(()=>{inspect(false);noMatch(false)},[active])
   useEffect(()=>{if(review)dialog.current?.showModal()},[review])
   function save(change:Prefs){
@@ -205,9 +212,10 @@ function App(){
   const launcher=(shell:Shell)=><button key={shell} disabled={!prefs} onClick={()=>launch(shell)}>
     {shell==="cmd"?<SquareTerminal/>:<Terminal/>}{names[shell]}<Plus className="last"/></button>
   return <main>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>0.8.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>0.9.0</small>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
-      <button className="last" disabled={!prefs} title="Operations" onClick={()=>setOps(true)}>Operations</button>
+      <button className="last" disabled={!prefs} title="Automation" onClick={()=>setAutomation(true)}>Automation</button>
+      <button disabled={!prefs} title="Operations" onClick={()=>setOps(true)}>Operations</button>
       <button disabled={!prefs} onClick={()=>openShelf(true)} title="Workspaces"><LayoutGrid/>Workspaces</button>
       <button title="Toggle sidebar" onClick={()=>showSidebar(!sidebar)}><PanelLeft/></button>
       <button title="Appearance" onClick={()=>showSettings(!settings)}><Settings2/></button>
@@ -261,7 +269,8 @@ function App(){
     <footer><i className={active?.ended?"off":""}/>{active?(active.ended?"Exited · ":"")+active.endpoint:"Ready"}<span className="last">{active && active.term.cols+" × "+active.term.rows}</span>{active?.remote?"SSH-2":active?.label?"Unencrypted":"Windows"}</footer>
     {shelf&&<Shelf layouts={library.layouts} close={()=>openShelf(false)} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
     {prefs && device && <Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);add(id,"console",undefined,label,ref)}}/>}
-    {ops&&<Operations tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setOps(false)} terminal={(id,label)=>{setOps(false);add(id,"console",undefined,label)}}/>}
+    {automation&&<Suspense fallback={null}><Automation tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setAutomation(false)}/></Suspense>}
+    {ops&&<Suspense fallback={null}><Operations tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setOps(false)} terminal={(id,label)=>{setOps(false);add(id,"console",undefined,label)}}/></Suspense>}
     {tool && active && <Workspace id={active.id} title={tool} endpoint={active.endpoint} close={()=>openTool(undefined)}/>}
     {review && <dialog ref={dialog} onCancel={()=>setReview(undefined)}><h3>Review paste into {review.tab.endpoint} {review.tab.id}</h3>
       <p>Line breaks can execute commands. Control characters are shown escaped.</p>

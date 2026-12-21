@@ -3,6 +3,7 @@
 main,article {display:flex;flex-direction:column;height:100vh;overflow:hidden}
 header,footer,section,nav,.tabs,.tabs>div,button,h4,.find,[role=alert] {display:flex;align-items:center}
 header {height:52px;padding:0 12px 0 18px;gap:8px;border-bottom:1px solid var(--line)}
+@media(max-width:900px){header strong,header small{display:none}header{overflow-x:auto}}
 header strong {font-size:17px;letter-spacing:-.4px}
 small,p,kbd {color:#91a1ac}
 header>svg,.welcome>svg {color:var(--mint)}

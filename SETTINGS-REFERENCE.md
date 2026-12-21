@@ -1,4 +1,4 @@
-# SSH settings in DendriHop 0.8.0
+# SSH settings in DendriHop 0.9.0
 
 The comparison uses the [PuTTY 0.79 configuration manual](https://the.earth.li/~sgtatham/putty/0.79/htmldoc/Chapter4.html). All SSH profile settings are applied when opening a session. Save persists the current values. Connect opens the current draft. Changes to a saved profile take effect on the next connection.
 
@@ -54,7 +54,7 @@ The comparison uses the [PuTTY 0.79 configuration manual](https://the.earth.li/~
 | Appearance | Font size | Global or 10–26 pixels. |
 | Colours | Palette | Global, Graphite, Midnight or Paper. |
 
-## Additional controls in 0.8.0
+## Additional controls in 0.9.0
 
 Serial has port refresh, line controls, 8N1 presets, signal status and break. GNS3 supports single-topology portable archives, search and saving matching local profiles. All transfers require full SHA-256 verification. See the [usage guide](README.md).
 

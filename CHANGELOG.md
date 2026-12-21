@@ -1,5 +1,13 @@
 # Changes
 
+## 0.9.0
+
+- Add visual workflows for local Windows and Linux SSH checks with previews, approval gates, conditional steps, retry and timeout limits, cancellations and scheduled review.
+- Add a local snippet library and declarative API 1 workflow templates.
+- Resolve Windows system tools through the system directory and limit simultaneous checks in Rust.
+- Load Operations and Automation on demand and reduce terminal polling while idle.
+- Add workflow regression tests and a Windows process-tree benchmark.
+
 ## 0.8.0
 
 - Add opt-in Linux sampling over existing SSH sessions with history, threshold alerts and exports.

@@ -1,0 +1,149 @@
+import {useEffect,useRef,useState} from "react"
+import {invoke} from "@tauri-apps/api/core"
+import {Workflow,X,ArrowUp,Trash2} from "lucide-react"
+import type {Tab} from "./terminal"
+import {starter,step,actions,conditions,parse,validate,renderSnippet,execute,preview,type Plan,type Step,type Target} from "./workflow"
+import "./automation.css"
+
+const key="dh.automation.1"
+type Book={plans:Plan[],snippets:{name:string,body:string}[]}
+function read():Book{
+ const raw=localStorage.getItem(key)
+ if(!raw)return {plans:[],snippets:[]}
+ const b:Book=JSON.parse(raw)
+ if(!Array.isArray(b.plans)||!Array.isArray(b.snippets)||b.plans.length>50||b.snippets.length>50)throw Error("Invalid library")
+ b.plans.forEach(validate)
+ for(const s of b.snippets){
+  if(typeof s.name!=="string"||typeof s.body!=="string")throw Error("Invalid snippet")
+  renderSnippet(s.body,"sample")
+ }
+ return b
+}
+export default function Automation({tabs,close}:{tabs:Tab[],close:()=>void}){
+ const ref=useRef<HTMLDialogElement>(null)
+ const [book,setBook]=useState<Book>({plans:[],snippets:[]}),[writable,enable]=useState(false)
+ const [page,show]=useState("Workflow"),[plan,set]=useState<Plan>(starter)
+ const [targets,pick]=useState<Target[]>([]),[service,parameter]=useState("")
+ const [manifest,edit]=useState(JSON.stringify(starter,null,2))
+ const [title,name]=useState(""),[body,write]=useState(""),[variable,bind]=useState("")
+ const [time,schedule]=useState(""),[review,display]=useState(""),[busy,lock]=useState(false)
+ const [log,record]=useState(""),[error,warn]=useState("")
+ const controller=useRef<AbortController|null>(null)
+ const pending=useRef<number>(0)
+ const options=[{id:0,label:"This PC · Windows"},...tabs.map(t=>({id:t.id,label:t.endpoint+" · SSH #"+t.id}))]
+ useEffect(()=>{
+   ref.current?.showModal()
+   invoke<boolean>("smoke_mode").then(test=>{
+    if(test)return
+    try{setBook(read());enable(true)}catch{warn("Could not read the library. Saving is disabled to preserve your data.")}
+   })
+   return ()=>clearTimeout(pending.current)
+ },[])
+ function save(b:Book){
+   if(!writable)return
+   if(JSON.stringify(read())!==JSON.stringify(book))throw Error("Library changed in another window. Reopen Automation.")
+   if(b.plans.length>50||b.snippets.length>50)throw Error("Limit of 50 entries per library")
+   localStorage.setItem(key,JSON.stringify(b));setBook(b)
+ }
+ function attempt(f:()=>void){warn("");try{f()}catch(e){warn(String(e))}}
+ function patch(change:Partial<Plan>){set({...plan,...change})}
+ function change(i:number,v:Partial<Step>){patch({steps:plan.steps.map((s,j)=>j===i?{...s,...v}:s)})}
+ function cancel(){
+   if(controller.current){controller.current.abort();void invoke("cancel_workflow");return}
+   clearTimeout(pending.current);lock(false);display("");record("Cancelled")
+ }
+ function check(){
+   const summary=preview(plan,targets,service)
+   const delay=time?Date.parse(time)-Date.now():0
+   if(time&&(!Number.isFinite(delay)||delay<1||delay>86400000))throw Error("Choose a time within the next 24 hours")
+   lock(true);record("")
+   if(delay){
+     record("Waiting for review at "+time+". Keep this panel open.")
+     pending.current=window.setTimeout(()=>display(summary),delay)
+   }else display(summary)
+ }
+ async function start(){
+   if(controller.current)return
+   if(targets.some(t=>!options.some(o=>o.id===t.id&&o.label===t.label))){warn("A target disconnected. Review the targets again.");display("");lock(false);pick([]);return}
+   const c=new AbortController();controller.current=c
+   display("");record("")
+   try{
+    await execute(plan,targets,service,c.signal,
+      (id,action,value,seconds)=>invoke<string>("workflow_step",{id,action,value,seconds}),
+      msg=>confirm(msg),s=>record(old=>(new Date().toLocaleTimeString()+"  "+s+"\n"+old).slice(0,32000)))
+   }catch(e){warn(String(e))}
+   finally{controller.current=null;lock(false)}
+ }
+ function savePlan(){
+  validate(plan)
+  if(book.plans.some(p=>p.name===plan.name)&&!confirm("Replace saved workflow?"))return
+  save({...book,plans:[plan,...book.plans.filter(p=>p.name!==plan.name)]})
+ }
+ function saveSnippet(){
+   renderSnippet(body,"sample")
+   if(!title.trim())throw Error("Enter a name")
+   if(book.snippets.some(s=>s.name===title)&&!confirm("Replace saved snippet?"))return
+   save({...book,snippets:[{name:title,body},...book.snippets.filter(s=>s.name!==title)]})
+ }
+ return <dialog className="ops flow" ref={ref} onCancel={e=>{if(busy){e.preventDefault();cancel()}else close()}}>
+ <div className="oprow"><Workflow/><strong>Automation</strong>
+ {["Workflow","Scripts","Extensions"].map(k=><button key={k} disabled={busy} className={page===k?"selected":""} onClick={()=>{show(k);warn("")}}>{k}</button>)}
+ <button className="last" disabled={busy} aria-label="Close automation" onClick={close}><X/></button></div>
+ {error&&<p className="alarm" role="alert">{error}</p>}
+ {page==="Workflow"&&<>
+ {busy?<div className="oprow">
+ {review&&<><pre className="preview">{review}</pre><button className="oprun" onClick={()=>void start()}>Approve and run</button></>}
+ <button onClick={cancel}>Cancel</button></div>:<>
+ <div className="oprow">
+ <select aria-label="Templates" value="" onChange={e=>{const n=Number(e.target.value);set(n===-1?starter:n===-2?{...starter,name:"Service check",steps:[step("Service"),{...step("Clock"),when:"After failure"}],stop:false}:book.plans[n]);pick([]);schedule("");parameter("")}}>
+ <option value="" disabled>Load template…</option><option value="-1">System overview</option><option value="-2">Service check</option>
+ {book.plans.map((p,i)=><option key={i} value={i}>Saved · {p.name}</option>)}</select>
+ <input aria-label="Workflow name" value={plan.name} maxLength={60} onChange={e=>patch({name:e.target.value})}/>
+ <button disabled={!writable} onClick={()=>attempt(savePlan)}>Save</button>
+ <button disabled={!writable||!book.plans.some(p=>p.name===plan.name)} onClick={()=>attempt(()=>{if(confirm("Delete this saved workflow?"))save({...book,plans:book.plans.filter(p=>p.name!==plan.name)})})}>Delete</button>
+ <button onClick={()=>{edit(JSON.stringify(plan,null,2));show("Extensions")}}>View JSON</button>
+ </div>
+ <div className="flowgrid"><div className="opcard"><strong>Steps</strong>
+ {plan.steps.map((s,i)=><div className="step" key={i}><b>{i+1}</b>
+ <select aria-label={"Action "+(i+1)} value={s.action} onChange={e=>change(i,{action:e.target.value as Step["action"]})}>{actions.map(a=><option key={a}>{a}</option>)}</select>
+ <select aria-label={"Condition "+(i+1)} value={s.when} onChange={e=>change(i,{when:e.target.value as Step["when"]})}>{conditions.map(a=><option key={a}>{a}</option>)}</select>
+ <button aria-label="Move up" disabled={!i} onClick={()=>{const list=plan.steps.slice();list.splice(i-1,0,...list.splice(i,1));patch({steps:list})}}><ArrowUp/></button>
+ <button aria-label="Remove step" disabled={plan.steps.length===1} onClick={()=>patch({steps:plan.steps.filter((_,j)=>i!==j)})}><Trash2/></button></div>)}
+ <button disabled={plan.steps.length>=12} onClick={()=>patch({steps:[...plan.steps,step("Clock")]})}>+ Add step</button>
+ {plan.steps.some(s=>s.action==="Service")&&<label>Service name<input value={service} onChange={e=>parameter(e.target.value)}/></label>}
+ {plan.stop&&plan.steps.some(s=>s.when==="After failure")&&<p className="alarm">Turn off Stop on failure to reach failure branches.</p>}
+ </div><div className="opcard"><strong>Targets</strong>
+ <p>Choose this PC or connected Linux SSH sessions. Mark production hosts before review.</p>
+ {options.map(t=>{
+   const selected=targets.find(x=>x.id===t.id)
+   return <div key={t.id} className="target"><label><input type="checkbox" checked={!!selected} onChange={()=>pick(selected?targets.filter(x=>x.id!==t.id):[...targets,{...t,production:false}])}/>{t.label}</label>
+   {selected&&<label className="alarm"><input type="checkbox" checked={selected.production} onChange={()=>pick(targets.map(x=>x.id===t.id?{...x,production:!x.production}:x))}/>Production</label>}</div>
+ })}
+ <label>Schedule review · optional, local time<input type="datetime-local" value={time} onChange={e=>schedule(e.target.value)}/></label>
+ <small>Keep this panel open. Approval is always required.</small>
+ </div></div>
+ <div className="oprow">
+ {(["timeout","retries","parallel"] as const).map((k,i)=><label key={k}>{["Timeout (s)","Retries","Parallel targets"][i]}<input type="number" min={[2,0,1][i]} max={[30,2,2][i]} value={plan[k]} onChange={e=>patch({[k]:+e.target.value})}/></label>)}
+ <label><input type="checkbox" checked={plan.stop} onChange={()=>patch({stop:!plan.stop})}/>Stop on failure</label>
+ <button className="last oprun" onClick={()=>attempt(check)}>{time?"Schedule review":"Preview run"}</button></div>
+ </>}
+ {log&&<><small>Recent events · memory only · newest first</small><pre className="events">{log}</pre></>}
+ </>}
+ {page==="Scripts"&&<>
+ <p>Save commands or multiline scripts locally as plain text. Keep credentials out. Use {"{{value}}"} for a parameter. Copying never runs a script.</p>
+ <div className="oprow"><select aria-label="Saved scripts" value="" onChange={e=>{const s=book.snippets[+e.target.value];name(s.name);write(s.body);bind("")}}><option value="" disabled>Saved scripts…</option>{book.snippets.map((s,i)=><option key={i} value={i}>{s.name}</option>)}</select>
+ <input placeholder="Script name" maxLength={60} value={title} onChange={e=>name(e.target.value)}/>
+ <button disabled={!writable} onClick={()=>attempt(saveSnippet)}>Save</button>
+ <button disabled={!writable||!book.snippets.some(s=>s.name===title)} onClick={()=>attempt(()=>{if(confirm("Delete saved script?"))save({...book,snippets:book.snippets.filter(s=>s.name!==title)})})}>Delete</button></div>
+ <textarea placeholder="Command or script" value={body} maxLength={4096} onChange={e=>write(e.target.value)}/>
+ <div className="oprow"><input placeholder="Parameter value" value={variable} onChange={e=>bind(e.target.value)}/>
+ <button className="oprun" onClick={()=>attempt(()=>{void navigator.clipboard.writeText(renderSnippet(body,variable)).catch(()=>warn("Clipboard unavailable"))})}>Copy script</button></div>
+ </>}
+ {page==="Extensions"&&<>
+ <p>Workflow manifest · API 1 · system.read. Review JSON before loading. Native code and unknown actions are blocked.</p>
+ <textarea aria-label="Extension JSON" value={manifest} maxLength={16384} onChange={e=>edit(e.target.value)}/>
+ <div className="oprow"><button onClick={()=>void navigator.clipboard.writeText(manifest).catch(()=>warn("Clipboard unavailable"))}>Copy JSON</button>
+ <button className="oprun" onClick={()=>attempt(()=>{const p=parse(manifest);set(p);pick([]);parameter("");schedule("");record("");show("Workflow")})}>Validate and load</button></div>
+ </>}
+ </dialog>
+}

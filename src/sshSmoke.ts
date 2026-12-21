@@ -34,6 +34,19 @@ async function typeValue(selector:string,value:string){
  await new Promise(resolve=>setTimeout(resolve,40))
 }
 export async function testLayout(phase:string|null){
+ ;(await waitFor("button[title='Automation']")).click()
+ ;(await waitFor(".flow[open] .target input")).click()
+ await waitFor(".flow .target .alarm")
+ ;(await waitFor(".flow .oprun")).click()
+ const preview=await waitFor(".flow .preview")
+ if(!preview.textContent?.includes("This PC")||document.querySelector(".flow .events"))throw Error("Workflow preview")
+ ;(await waitFor(".flow .oprun")).click()
+ await waitFor(".flow .events")
+ await waitFor(".flow .target")
+ const history=document.querySelector(".flow .events")?.textContent
+ if(!history?.includes("Completed")||history.split("exit 0").length!==4)throw Error("Local workflow")
+ ;(await waitFor(".flow button[aria-label='Close automation']")).click()
+ await new Promise(resolve=>setTimeout(resolve,80))
  ;(await waitFor("button[title='Operations']")).click()
  await waitFor(".ops[open] .opempty")
  ;(await waitFor(".ops .opnav button:nth-child(2)")).click()
@@ -143,6 +156,8 @@ export async function runSshTest(area:HTMLElement,prefs:Prefs,[port,path]:[numbe
     }
     if(failed||!tab.search.findNext("fixture-response")||tab.term.options.scrollback!==1000)throw Error("Remote terminal failed")
     if(!(await invoke<string>("sample",{id:session.id})).includes("host=fixture"))throw Error("SSH monitoring")
+    const report=await invoke<string>("workflow_step",{id:session.id,action:"Hostname",value:"",seconds:5})
+    if(report.trim()!=="fixture")throw Error("Remote workflow")
     await invoke("exercise_tools",{id:session.id})
     const listing=await invoke<{entries:string[][]}>("directory",{id:session.id,path:"/",action:"list",name:"",newName:""})
     if(listing.entries[0]?.[0]!=="test.txt")throw Error("SFTP listing")

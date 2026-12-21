@@ -1,12 +1,22 @@
-# DendriHop 0.8.0
+# DendriHop 0.9.0
 
 A Windows x64 SSH and local terminal built with Rust, russh, Tauri 2, React and xterm.js. This unsigned development build needs Microsoft Edge WebView2 and Windows ConPTY. Use a standard Windows account.
 
-## Installing v0.8.0
+## Installing v0.9.0
 
 Choose the per-user Windows x64 MSI for a Start menu shortcut or run the standalone executable. The MSI installs to the current user's `%LOCALAPPDATA%\DendriHop Desktop` folder. Remove it through Windows Installed apps. Uninstall preserves settings, trusted host keys and the vault. Install Microsoft Edge WebView2 Runtime separately if missing. The MSI and EXE are unsigned. Check release hashes against a trusted copy.
 
 [Release notes](RELEASE-NOTES.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+
+## Automation
+
+Open **Automation** in the header and choose **System overview** or **Service check**. Add, reorder or remove steps. Select this PC or live Linux SSH sessions, mark production targets manually and choose **Preview run**. Inspect the targets and policy before approving. Remote checks use their own SSH channels. Your interactive terminal stays separate.
+
+Run up to two targets at once. Steps execute in order on each target. Choose **After failure** with **Stop on failure** turned off to add a fallback. Set a local review time up to 24 hours ahead and keep the panel open. When due, the app requests approval. Closing the panel discards the schedule and the in-memory event log. Cancel prevents new work and requests cancellation of current checks.
+
+Under **Scripts**, save commands or multiline text with an optional `{{value}}` parameter and copy the result. Inspect the expanded text before using it. Script text is never run by the automation engine. Keep passwords and tokens out of this library. Saved templates and scripts are plain text in local WebView2 storage. Targets, service values, schedules and run history are excluded.
+
+Under **Extensions**, paste a reviewed API 1 JSON template. See [Extension development](PLUGIN-DEVELOPMENT.md) for a sample, compatibility checks and limitations.
 
 ## Operations
 
@@ -105,7 +115,7 @@ See the [0.5.0 security review](SECURITY-REVIEW-0.5.0.md) for scope and residual
 
 Use Windows x64 with a recent stable Rust MSVC toolchain, Visual Studio C++ Build Tools, Windows SDK, WebView2 and Node.js 24 with npm. From the project directory in PowerShell run `./scripts/build.ps1`. Initial dependency downloads require network access. The script runs the paste tests, strict TypeScript check, frontend bundle, Rust tests, release build and executable smoke test.
 
-Run ./scripts/installer.ps1 after building to generate the MSI with a pinned WiX package. On an account without DendriHop installed, ./tests/installer.ps1 -Package release/0.8.0/DendriHop-0.8.0-x64.msi installs, checks and removes the test package.
+Run ./scripts/installer.ps1 after building to generate the MSI with a pinned WiX package. On an account without DendriHop installed, ./tests/installer.ps1 -Package release/0.9.0/DendriHop-0.9.0-x64.msi installs, checks and removes the test package.
 
 The executable is written to `src-tauri/target/release/DendriHop.exe`. Running it with `--smoke-test` uses an in-memory preference database and tests local shells with fixed arithmetic commands, then opens temporary shells to test splits and workspace restoration. It checks terminal output and exits with status zero on success. A normal launch opens the profile chooser.
 

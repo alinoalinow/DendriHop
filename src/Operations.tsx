@@ -2,7 +2,6 @@ import {useEffect,useRef,useState} from "react"
 import {invoke} from "@tauri-apps/api/core"
 import {Activity,Download,X} from "lucide-react"
 import type {Tab} from "./terminal"
-import "./operations.css"
 
 const tools={
  Monitor:[],

@@ -21,6 +21,7 @@ export class Tab {
   deviceId?:string
   ended = false
   timer = 0
+  idle = 0
   observer = new ResizeObserver(()=>this.fit.fit())
   constructor(public id:number,public shell:Shell|"ssh"|"console",public error:(message:string)=>void,
     review:(tab:Tab,text:string)=>void,public refresh:()=>void,public remote?:Remote,public label?:string){
@@ -53,7 +54,10 @@ export class Tab {
     this.host.addEventListener("drop",e=>e.preventDefault(),true)
     this.host.addEventListener("contextmenu",e=>e.preventDefault())
     this.term.onData(data=>{
-      if(!this.ended) void invoke("input",{id,data}).catch(e=>{if(!this.ended)error(String(e))})
+      if(this.ended)return
+      if(this.timer&&this.idle>0){clearTimeout(this.timer);this.timer=window.setTimeout(()=>void this.pump(),8)}
+      this.idle=0
+      void invoke("input",{id,data}).catch(e=>{if(!this.ended)error(String(e))})
     })
     this.term.onResize(({cols,rows})=>{
       if(!this.ended) void invoke("resize",{id,cols,rows}).catch(e=>{if(!this.ended)error(String(e))})
@@ -92,6 +96,7 @@ export class Tab {
     if(this.host.isConnected)this.fit.fit()
   }
   async pump(){
+    this.timer=0
     if(this.ended)return
     try{
       const data=await invoke<number[]|null>("output",{id:this.id})
@@ -100,8 +105,9 @@ export class Tab {
         this.end()
         this.refresh()
       }else if(data.length){
+        this.idle=0
         this.term.write(new Uint8Array(data),()=>void this.pump())
-      }else this.timer=window.setTimeout(()=>void this.pump(),this.host.isConnected?25:160)
+      }else this.timer=window.setTimeout(()=>void this.pump(),this.host.isConnected?(++this.idle<10?12:Math.min(100,this.idle*3)):350)
     }catch(e){if(!this.ended){this.error(String(e));this.end();this.refresh()}}
   }
   end(){

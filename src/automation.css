@@ -1,0 +1,13 @@
+.flow .flowgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.flow .step,.flow .target{display:flex;align-items:center;gap:7px;margin:12px 0;flex-wrap:wrap}
+.flow .step b{color:var(--mint);width:20px}
+.flow .step select{flex:1}
+.flow label{margin:4px 0}
+.flow input[type=checkbox]{display:inline;width:auto;margin-right:8px;accent-color:var(--mint)}
+.flow .target{overflow-wrap:anywhere}
+.flow .target label{margin:0}
+.flow textarea{height:320px;font:14px/1.5 Consolas,monospace;margin-bottom:12px}
+.flow .preview{width:100%;max-height:58vh;line-height:1.6}
+.flow .events{max-height:280px}
+.flow .selected{color:var(--mint);background:#10171b}
+@media(max-width:900px){.flow .flowgrid{grid-template-columns:1fr}}

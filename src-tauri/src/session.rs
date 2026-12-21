@@ -22,13 +22,17 @@ pub fn dimensions(cols: u16, rows: u16) -> Outcome<PtySize> {
     })
 }
 
-fn shell_command(shell: &str) -> Outcome<CommandBuilder> {
+pub(crate) fn system_directory() -> Outcome<std::path::PathBuf> {
     let mut buffer = [0u16; 512];
     let len = unsafe { GetSystemDirectoryW(buffer.as_mut_ptr(), buffer.len() as u32) } as usize;
     if len == 0 || len >= buffer.len() {
         return Err("System directory unavailable".into());
     }
     let system = std::path::PathBuf::from(String::from_utf16_lossy(&buffer[..len]));
+    Ok(system)
+}
+fn shell_command(shell: &str) -> Outcome<CommandBuilder> {
+    let system = system_directory()?;
     let (binary, flag) = match shell {
         "cmd" => ("cmd.exe", "/D"),
         "powershell" => (r"WindowsPowerShell\v1.0\powershell.exe", "-NoProfile"),

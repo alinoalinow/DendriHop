@@ -158,6 +158,36 @@ fn smoke_complete(app: tauri::AppHandle, passed: bool, stage: u8) {
         app.exit(if passed { 0 } else { stage.max(1).into() })
     }
 }
+#[tauri::command]
+fn ui_ready(window: tauri::Window) {
+    if std::env::args().nth(1).as_deref() == Some("--benchmark") {
+        let _ = window.set_title("DendriHop benchmark ready");
+    }
+}
+// This is an advisory WebView2 setting. Older runtimes retain their defaults.
+#[tauri::command]
+fn memory_mode(window: tauri::WebviewWindow, idle: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+    };
+    use windows_core::Interface;
+    let _ = window.with_webview(move |webview| {
+        // Access the COM controller only on the owning WebView thread.
+        unsafe {
+            if let Ok(core) = webview.controller().CoreWebView2() {
+                if let Ok(view) = core.cast::<ICoreWebView2_19>() {
+                    let level = if idle {
+                        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+                    } else {
+                        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+                    };
+                    let _ = view.SetMemoryUsageTargetLevel(level);
+                }
+            }
+        }
+    });
+}
 fn main() {
     tauri::Builder::default()
         .plugin(
@@ -195,6 +225,10 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            ui_ready,
+            memory_mode,
+            ssh::workflow::workflow_step,
+            ssh::workflow::cancel_workflow,
             launch,
             console::open_console,
             console::ports,

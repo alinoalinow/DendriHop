@@ -118,10 +118,10 @@ class Server(paramiko.ServerInterface):
         return port
 
     def check_channel_exec_request(self,ch,command):
-        if command.startswith(b"# dendrihop-linux"):
+        if command.startswith(b"# dendrihop-linux") or command==b"hostname":
             def sample():
                 time.sleep(.04)
-                ch.sendall(b"host=fixture\ncpu=23\n")
+                ch.sendall(b"fixture" if command==b"hostname" else b"host=fixture\ncpu=23\n")
                 ch.send_exit_status(0)
                 ch.close()
             threading.Thread(target=sample,daemon=True).start()

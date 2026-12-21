@@ -97,6 +97,7 @@ pub mod files;
 pub mod fixture;
 pub mod monitor;
 pub mod tunnels;
+pub mod workflow;
 type Handle = Arc<client::Handle<Verify>>;
 #[derive(Clone)]
 struct Tools {

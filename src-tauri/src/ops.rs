@@ -73,6 +73,9 @@ fn drain(mut pipe: impl Read + Send + 'static) -> thread::JoinHandle<Vec<u8>> {
     })
 }
 fn run(c: &mut Command, stop: Stop) -> Outcome<String> {
+    run_with_limit(c, stop, 30)
+}
+pub(crate) fn run_with_limit(c: &mut Command, stop: Stop, seconds: u64) -> Outcome<String> {
     if stop.load(Ordering::Relaxed) {
         return Err("Cancelled".into());
     }
@@ -95,12 +98,12 @@ fn run(c: &mut Command, stop: Stop) -> Outcome<String> {
         if let Some(s) = child.try_wait().map_err(|e| e.to_string())? {
             break s;
         }
-        if stop.load(Ordering::Relaxed) || start.elapsed() > Duration::from_secs(30) {
+        if stop.load(Ordering::Relaxed) || start.elapsed() > Duration::from_secs(seconds) {
             let _ = child.kill();
             return Err(if stop.load(Ordering::Relaxed) {
                 "Cancelled"
             } else {
-                "Timed out after 30s"
+                "Operation timed out"
             }
             .into());
         }
@@ -230,12 +233,7 @@ fn execute(r: Request, stop: Stop) -> Outcome<String> {
     if a == "Explain" {
         let prompt = explanation(t, &r.context, &r.namespace)?;
         approve(&format!("Send only this prompt to Ollama on 127.0.0.1 using {}? Use a trusted local model.\n\n{prompt}",r.namespace))?;
-        let mut cli = Command::new(
-            std::env::var_os("SystemRoot")
-                .map(PathBuf::from)
-                .ok_or("Windows directory unavailable")?
-                .join("System32/curl.exe"),
-        );
+        let mut cli = Command::new(session::system_directory()?.join("curl.exe"));
         let payload = serde_json::json!({"model":r.namespace,"prompt":prompt,"stream":false,"options":{"num_predict":250}});
         cli.args([
             "-q",
@@ -291,10 +289,7 @@ fn execute(r: Request, stop: Stop) -> Outcome<String> {
         )
         .map_err(|e| e.to_string());
     }
-    let system = std::env::var_os("SystemRoot")
-        .map(PathBuf::from)
-        .ok_or("System directory unavailable")?
-        .join("System32");
+    let system = session::system_directory()?;
     let mut c;
     let args = match a {
         "Containers" | "Images" | "Stats" | "Logs" | "Inspect" | "Start" | "Stop" | "Restart" => {

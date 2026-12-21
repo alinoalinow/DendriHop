@@ -8,6 +8,16 @@ Include the app version, Windows version, expected behavior, observed behavior a
 
 Windows binaries are unsigned. Compare the SHA-256 checksum against a trusted copy. Protect the Windows account and verify SSH server fingerprints before connecting. Telnet, GNS3 Telnet consoles and raw TCP send plaintext. Use a trusted destination folder for transfers. Partial downloads and uploads are readable files.
 
+## Automation review for 0.9.0
+
+Treat all manifests, snippets and remote output as untrusted. The workflow parser rejects extra capabilities, embedded commands and unsupported settings. The Rust execution boundary independently checks the action, target session, service name, timeout and concurrent target limit. Local checks use fixed PowerShell expressions without loading profiles. SSH checks use separate exec channels and require a compatible Linux host. The server controls its command environment and output.
+
+Approval, scheduling, production labels and retry policy are UI controls. They assume an intact local application. They do not defend against a compromised WebView or another program running as the same Windows user. No native extensions are accepted. Copy-only scripts remain capable of causing damage when pasted into a shell. Review them first. Clipboard history and local storage can persist sensitive data. Event output is displayed as text, bounded and kept in memory while the panel is open. It can contain private server information.
+
+Windows system tools are now resolved using the Windows system directory. Third-party CLI programs still rely on a trusted PATH. The application remains unsigned and has no independent security audit.
+
+## Operations
+
 Version 0.8.0 introduces local tool execution, SSH monitoring and report exports. Use only trusted executables and configurations. Credential helpers, plugins and repository hooks may execute code as your user. Review the selected context, account and destination before approving changes. Read operations may return secrets in logs, headers, manifests, queries or command output. Reports are unencrypted. Keep these out of issues and source control. The optional AI helper submits a reviewed category summary to loopback. Use a trusted local model and service.
 
 See [the earlier review](SECURITY-REVIEW-0.5.0.md) for background. Version 0.6.0 adds local project parsing and resumable partial files. Version 0.7.0 adds complete SHA-256 transfer read-back checks, portable GNS3 project parsing and a per-user installer. These features have local regression tests and have not undergone independent security review. A digest reported by a transfer is not proof of the sender’s identity.
