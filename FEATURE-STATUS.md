@@ -1,9 +1,9 @@
-# 1.0.0 private candidate
+# 1.1.0 private candidate
 
 | Scope | Verification and limits |
 |---|---|
 | Windows desktop | Local standalone and per-user MSI tested. Unsigned. No app account required. |
-| Shells and workspaces | Real Windows command sessions, PowerShell, split layout, restored sessions and safe paste tested. Maximum eight sessions. |
+| Shells and workspaces | Quick Open, real Windows command sessions, PowerShell, split layout, restored sessions and safe paste tested. Maximum eight sessions. |
 | SSH and vault | Loopback host verification, password, key, agent, interactive and routed connections. DPAPI and profile validation tests. Full PuTTY parity is outside this build. |
 | File transfer and tunnels | Synthetic SFTP/SCP, cancellation, resume, integrity and forwarding tests. |
 | Console and monitoring | Local network fixtures and Linux sampling CI. Physical serial devices and external labs unverified. |

@@ -18,6 +18,10 @@ def record(kind,name,version,license,directory):
             if path.name.upper().startswith(("LICENSE","LICENCE","COPYING","NOTICE","UNLICENSE")) and path.is_file() and path.stat().st_size<250000:
                 text=path.read_text(encoding="utf-8",errors="replace")
                 if "\0" not in text: files.append(f"{path.name}\n{text.strip()}")
+    if not files and kind=="Cargo":
+        revision=json.loads((directory/".cargo_vcs_info.json").read_text(encoding="utf8"))["git"]["sha1"]
+        upstream=root/"notices"/(revision+".txt")
+        if upstream.is_file(): files.append(upstream.read_text(encoding="utf8").strip())
     if not files: missing.append(ident)
     notices.append(ident+"\n"+"\n\n".join(files))
 for p in metadata["packages"]:
@@ -29,7 +33,7 @@ for key,p in packages.items():
         record("npm",key.split("node_modules/")[-1],p["version"],p.get("license"),root/key)
 intro="""# Third-party notices
 
-This inventory covers the resolved Windows x64 Cargo graph including build dependencies and the npm runtime lock entries. It may include components excluded from the final executable. Each component retains its own terms. See THIRD-PARTY-LICENSES.txt for license and notice files collected from package roots. Audit bundled native sources, missing files and transitive terms before public distribution.
+This inventory covers the resolved Windows x64 Cargo graph including build dependencies and the npm runtime lock entries. It may include components excluded from the final executable. Each component retains its own terms. See THIRD-PARTY-LICENSES.txt for license and notice files collected from package roots and supplemental upstream texts in notices/ keyed to the exact crate revision. Review bundled native sources and transitive terms before public distribution.
 
 """
 intro+=f"Packages inventoried: {len(rows)}. Packages without a collected top-level notice: {len(missing)}.\n\n"

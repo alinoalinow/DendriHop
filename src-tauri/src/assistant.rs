@@ -52,6 +52,22 @@ fn endpoint(s: &str) -> Outcome<Url> {
     }
     Ok(u)
 }
+fn validate_request(url: &Url, token: &str, payload: &Value) -> Outcome<()> {
+    if !token.is_empty()
+        && (url.scheme() != "https" || !token.bytes().all(|c| c.is_ascii_graphic()))
+    {
+        return Err("Bearer credentials require HTTPS and printable ASCII without spaces".into());
+    }
+    // Check decoded JSON too, since escaped Unicode can change the native preview.
+    if payload
+        .to_string()
+        .chars()
+        .any(|c| matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'|'\u{200e}'|'\u{200f}'))
+    {
+        return Err("Remove direction controls before approval".into());
+    }
+    Ok(())
+}
 fn rpc(method: &str, name: &str, body: &str) -> Outcome<Value> {
     let mut params = json!({"_meta":{"io.modelcontextprotocol/protocolVersion":VERSION,"io.modelcontextprotocol/clientInfo":{"name":"DendriHop","version":env!("CARGO_PKG_VERSION")},"io.modelcontextprotocol/clientCapabilities":{}}});
     match method {
@@ -84,6 +100,59 @@ fn result(v: Value) -> Outcome<String> {
     }
     serde_json::to_string_pretty(v.get("result").ok_or("Missing MCP result")?)
         .map_err(|e| e.to_string())
+}
+fn trusted_executable(path: &std::path::Path) -> Outcome<(std::fs::File, String)> {
+    use sha2::{Digest, Sha256};
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, FILE_SHARE_READ};
+    let Some(std::path::Component::Prefix(prefix)) = path.components().next() else {
+        return Err("Select a local executable".into());
+    };
+    let std::path::Prefix::Disk(letter) = prefix.kind() else {
+        return Err("Network and device paths are disabled".into());
+    };
+    let root = [letter as u16, 58, 92, 0];
+    if !path.is_absolute()
+        || unsafe { GetDriveTypeW(root.as_ptr()) } != 3
+        || path.extension().and_then(|v| v.to_str()) != Some("exe")
+        || path
+            .to_string_lossy()
+            .chars()
+            .any(|c| c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
+    {
+        return Err("Select an .exe on a fixed local drive".into());
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(path)
+        .map_err(|_| "Cannot lock executable for review")?;
+    if file.metadata().map_err(|_| "Cannot read executable")?.len() > 512 * 1024 * 1024 {
+        return Err("Executable exceeds 512 MiB".into());
+    }
+    let mut sha = Sha256::new();
+    let canonical = file.metadata().map_err(|_| "Cannot check file")?;
+    if !canonical.is_file() {
+        return Err("Expected a file".into());
+    }
+    let actual = std::fs::canonicalize(path).map_err(|_| "Cannot resolve executable")?;
+    if actual.to_string_lossy().strip_prefix(r"\\?\") != Some(path.to_string_lossy().as_ref()) {
+        return Err("Choose the original executable, without links or path aliases".into());
+    }
+    let mut buffer = [0; 65536];
+    loop {
+        let n = file
+            .read(&mut buffer)
+            .map_err(|_| "Cannot hash executable")?;
+        if n == 0 {
+            break;
+        }
+        sha.update(&buffer[..n]);
+    }
+    Ok((
+        file,
+        sha.finalize().iter().map(|b| format!("{b:02x}")).collect(),
+    ))
 }
 fn stdio(mut cmd: Command, request: Value, stop: Flag) -> Outcome<String> {
     let mut child = cmd
@@ -246,10 +315,12 @@ pub async fn ask(query: Query, updates: tauri::ipc::Channel<String>) -> Outcome<
         rpc(&method, &name, &body)?
     };
     if mode == "stdio" {
+        validate_request(&endpoint("http://127.0.0.1")?, &token, &payload)?;
         return tauri::async_runtime::spawn_blocking(move||{
  let path=rfd::FileDialog::new().set_title("Choose a trusted local MCP server").add_filter("Windows executable",&["exe"]).pick_file().ok_or("Cancelled")?;
  if !matches!(path.components().next(),Some(std::path::Component::Prefix(p)) if matches!(p.kind(),std::path::Prefix::Disk(_)))||path.extension().and_then(|p|p.to_str())!=Some("exe"){return Err("Choose a local .exe".into())}
- approve(&format!("Launch {} as your Windows user? This program has full user access. Only choose trusted code.\n\n{}",path.display(),payload))?;
+ let (_guard,hash)=trusted_executable(&path)?;
+ approve(&format!("Launch {} as your Windows user? This program has full user access. Compare this SHA-256 with a trusted source.\n{}\n\n{}",path.display(),hash,payload))?;
  if stop.load(Ordering::Acquire){return Err("Cancelled".into())}
  let mut c=Command::new(path);
  c.env_clear().current_dir(session::system_directory()?);
@@ -262,6 +333,7 @@ pub async fn ask(query: Query, updates: tauri::ipc::Channel<String>) -> Outcome<
         "HTTP" => endpoint(&url)?,
         _ => return Err("Unknown transport".into()),
     };
+    validate_request(&url, &token, &payload)?;
     confirm(format!(
         "Send to {url}{}?\n\n{payload}",
         if token.is_empty() {
@@ -305,7 +377,37 @@ pub async fn ask(query: Query, updates: tauri::ipc::Channel<String>) -> Outcome<
 mod tests {
     use super::*;
     #[test]
+    fn fingerprint_and_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("fixture.exe");
+        std::fs::write(&path, b"abc").unwrap();
+        let (guard, hash) = trusted_executable(&path).unwrap();
+        assert_eq!(
+            hash,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert!(std::fs::write(&path, b"changed").is_err());
+        drop(guard);
+        std::fs::write(&path, b"changed").unwrap()
+    }
+    #[test]
+    fn rejects_nonlocal_servers() {
+        for value in [
+            r"\\example.invalid\share\server.exe",
+            "relative.exe",
+            r"\\?\C:\server.exe",
+        ] {
+            assert!(trusted_executable(std::path::Path::new(value)).is_err())
+        }
+    }
+    #[test]
     fn boundaries() {
+        let local = endpoint("http://127.0.0.1/mcp").unwrap();
+        assert!(validate_request(&local, "secret", &json!({})).is_err());
+        let safe = endpoint("https://example.org/mcp").unwrap();
+        assert!(validate_request(&safe, "credential", &json!({})).is_ok());
+        let hidden = rpc("tools/call", "test", r#"{"value":"\u202e"}"#).unwrap();
+        assert!(validate_request(&safe, "", &hidden).is_err());
         for u in [
             "file:///a",
             "http://host",

@@ -1,6 +1,6 @@
 [package]
 name = "dendrihop"
-version = "1.0.0"
+version = "1.1.0"
 license = "MIT"
 edition = "2021"
 build = "build.rs"
@@ -26,7 +26,7 @@ russh = {version = "0.66", default-features = false, features = ["ring","key-rsa
 tokio = {version = "1", features = ["net","sync","time","fs","macros","io-util"]}
 zeroize = "1"
 winreg = "0.56"
-russh-sftp = "2"
+russh-sftp = "4"
 serial2 = "0.2"
 rfd = {version="0.15", default-features=false}
 tempfile="3"

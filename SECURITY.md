@@ -8,6 +8,14 @@ Include the app version, Windows version, expected behavior, observed behavior a
 
 Windows binaries are unsigned. Compare the SHA-256 checksum against a trusted copy. Protect the Windows account and verify SSH server fingerprints before connecting. Telnet, GNS3 Telnet consoles and raw TCP send plaintext. Use a trusted destination folder for transfers. Partial downloads and uploads are readable files.
 
+## 1.1.0 release candidate
+
+The updated SFTP client removes the previous chrono dependency. npm audit and the Windows RustSec scan found no reported vulnerabilities or maintenance warnings in this build. This is a point-in-time result. See THREAT-MODEL.md for residual risk.
+
+MCP tokens require HTTPS. Direction controls are checked after parsing JSON. Local server review includes a SHA-256 fingerprint and a file lock. A permitted program still has your user privileges. Use trusted executable locations and dependencies.
+
+The release packaging script checks for matching, timestamped Authenticode signatures on both binaries unless invoked in private candidate mode. The draft artifacts are unsigned. Always verify signatures and hashes independently before broad distribution.
+
 ## 1.0.0 private candidate
 
 The Assistant requires explicit review in Rust before transmitting a request or launching a chosen executable. A local MCP server runs with your user rights. Use trusted software only. Bearer credentials are entered per request, pass through WebView memory and are excluded from saved settings. The client disables redirects and imposes size and time limits. No model output is dispatched to a terminal.

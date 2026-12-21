@@ -7,22 +7,32 @@ try {
     $expected=@("DendriHop.exe","DendriHop-$version-x64.msi","DendriHop-$version-source.zip","DendriHop-$version-portable-x64.zip")
     $lines=@(Get-Content "$dir/SHA256SUMS.txt")
     if($lines.Count -ne $expected.Count){throw 'Wrong digest count'}
+    $signer=$null
     foreach($name in $expected){
         $file=Get-Item -LiteralPath "$dir/$name"
         $hash=(Get-FileHash $file.FullName -Algorithm SHA256).Hash
         if("$hash  $name" -notin $lines){throw "Hash mismatch for $name"}
-        if($RequireSignature -and $file.Extension -in '.exe','.msi' -and (Get-AuthenticodeSignature $file.FullName).Status -ne 'Valid'){throw "Missing or invalid signature on $name"}
+        if($RequireSignature -and $file.Extension -in '.exe','.msi'){
+            $sig=Get-AuthenticodeSignature -LiteralPath $file.FullName
+            if($sig.Status -ne 'Valid' -or !$sig.SignerCertificate -or !$sig.TimeStamperCertificate){throw "Missing, invalid or untimestamped signature on $name"}
+            if($signer -and $signer -ne $sig.SignerCertificate.Thumbprint){throw 'Installer and executable signers differ'}
+            $signer=$sig.SignerCertificate.Thumbprint
+        }
     }
+    if(!(Select-String -Quiet -SimpleMatch 'Packages without a collected top-level notice: 0.' -LiteralPath 'THIRD-PARTY-NOTICES.md')){throw 'Dependency notices incomplete'}
     $exe=Get-Item "$dir/DendriHop.exe"
     if($exe.VersionInfo.ProductVersion -ne $version){throw 'Version mismatch'}
     $archive=[IO.Compression.ZipFile]::OpenRead((Resolve-Path "$dir/$($expected[3])"))
     try{
+        foreach($required in "LICENSE","THIRD-PARTY-LICENSES.txt","THIRD-PARTY-NOTICES.md","RELEASE-NOTES.md","SECURITY.md"){
+            if(!$archive.GetEntry($required)){throw "Portable distribution missing $required"}
+        }
         $stream=$archive.GetEntry('DendriHop.exe').Open()
         try{
             if((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash $exe.FullName).Hash){throw 'Wrong portable EXE'}
         }finally{$stream.Dispose()}
         foreach($file in $archive.Entries){
-            if($file.FullName -notmatch '^(LICENSE|DendriHop\.exe|THIRD-PARTY-LICENSES\.txt|[A-Z0-9.-]+\.md)$'){throw "Unexpected portable file $($file.FullName)"}
+            if($file.FullName -notmatch '^(LICENSE|connection-editor\.png|DendriHop\.exe|THIRD-PARTY-LICENSES\.txt|[A-Z0-9.-]+\.md)$'){throw "Unexpected portable file $($file.FullName)"}
         }
     }finally{$archive.Dispose()}
     $source=[IO.Compression.ZipFile]::OpenRead((Resolve-Path "$dir/$($expected[2])"))

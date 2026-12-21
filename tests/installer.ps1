@@ -19,7 +19,7 @@ try {
     if (!(Test-Path $link) -or !(Test-Path $key)) {throw 'Shortcut or installer registration missing'}
     $check=Start-Process -FilePath $exe -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru
     if (!$check.WaitForExit(60000)) {$check.Kill(); throw 'Installed app timed out'}
-    if ($check.ExitCode -ne 0) {throw 'Installed app failed its startup checks'}
+    if ($check.ExitCode -ne 0) {throw "Installed app failed its startup checks ($($check.ExitCode))"}
     Write-Output 'Installed executable hash, shortcut, registry and startup checks passed.'
 } finally {
     Invoke-DendriHopMsi 'x'

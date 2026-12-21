@@ -4,11 +4,11 @@ const Automation=lazy(()=>import("./Automation"))
 const Operations=lazy(()=>import("./Operations").then(m=>({default:m.Operations})))
 import "./operations.css"
 import {Device,Workspace,Launch} from "./Tools"
-import {runSmokeTest} from "./smoke"
 import {createRoot} from "react-dom/client"
 import {invoke} from "@tauri-apps/api/core"
-import {ChevronDown,ChevronUp,Copy,FolderOpen,PanelLeft,Plus,Search,Settings2,SquareTerminal,Terminal,X} from "lucide-react"
-import {names,Prefs,Shell,Tab,themes} from "./terminal"
+import {Workflow,Activity,ChevronDown,ChevronUp,Copy,FolderOpen,PanelLeft,Plus,Search,Settings2,SquareTerminal,Terminal,X} from "lucide-react"
+import type {Tab} from "./terminal"
+import {names,Prefs,Shell,themes} from "./appearance"
 import {displayPaste} from "./security"
 import "@xterm/xterm/css/xterm.css"
 import "./style.css"
@@ -18,6 +18,9 @@ import "./connections.css"
 import {Panes,Split,Shelf} from "./Panes"
 import {Library,DeviceProfile,Layout,empty,decode,checkedLayout,storageKey} from "./layout"
 import {LayoutGrid} from "lucide-react"
+
+import "./refine.css"
+import {QuickOpen} from "./QuickOpen"
 
 const shells:Shell[]=["powershell","cmd"]
 function Logo(){
@@ -33,6 +36,7 @@ function App(){
   const [list,setList]=useState<Saved[]>([])
   const [editing,edit]=useState<Saved>()
   const [revision,reset]=useState(0)
+  const [quick,setQuick]=useState(false)
   const [automation,setAutomation]=useState(false)
   const [ops,setOps]=useState(false)
   const [locked,lock]=useState(false)
@@ -98,9 +102,14 @@ function App(){
     try{
       for(const [i,s] of layout.slots.entries())if(s.shell==="cmd"||s.shell==="powershell"){
         const id=await invoke<number>("launch",{shell:s.shell,cols:90,rows:30})
-        opened[i]=add(id,s.shell)
+        opened[i]=await add(id,s.shell)
       }
-    }catch(e){throw Error("Restoration stopped. Check open tabs. "+String(e))}
+    }catch(e){
+      await Promise.all(opened.map(t=>t?.dispose()))
+      setTabs(old=>old.filter(t=>!opened.includes(t)))
+      select(active)
+      throw Error("Restoration stopped. Newly opened shells were closed. "+String(e))
+    }
     arrange(layout,opened);showSidebar(true)
   }
   function resume(i:number){
@@ -128,20 +137,27 @@ function App(){
         setLibrary(decode(raw))
         previous.current=raw
       }
-      if(enabled)void runSmokeTest(p,phase)
+      if(enabled)void import("./smoke").then(m=>m.runSmokeTest(p,phase))
     })
   }).catch(e=>warn(String(e)))},[])
   const idle=!tabs.length&&!ops&&!automation&&!device
   useEffect(()=>{void invoke("memory_mode",{idle})},[idle])
   useEffect(()=>{if(prefs)requestAnimationFrame(()=>requestAnimationFrame(()=>void invoke("ui_ready")))},[!!prefs])
-  useEffect(()=>{inspect(false);noMatch(false)},[active])
+  useEffect(()=>{inspect(false);noMatch(false);document.querySelector(".tabs .selected")?.scrollIntoView({block:"nearest",inline:"nearest"})},[active])
   useEffect(()=>{if(review)dialog.current?.showModal()},[review])
   function save(change:Prefs){
     setPrefs(change)
     invoke("appearance",{change}).catch(e=>warn(String(e)))
   }
-  function add(id:number,shell:Shell|"ssh"|"console",remote?:Remote,label?:string,deviceId?:string){
-    const tab=new Tab(id,shell,warn,(tab,text)=>setReview({tab,text}),refresh,remote,label)
+  async function add(id:number,shell:Shell|"ssh"|"console",remote?:Remote,label?:string,deviceId?:string){
+    let tab:Tab
+    try{
+      const {Tab}=await import("./terminal")
+      tab=new Tab(id,shell,warn,(tab,text)=>setReview({tab,text}),refresh,remote,label)
+    }catch(e){
+      await invoke("finish",{id}).catch(()=>{})
+      throw Error("Could not open terminal. "+String(e))
+    }
     tab.deviceId=deviceId
     setTabs(old=>[...old,tab])
     select(tab)
@@ -159,7 +175,7 @@ function App(){
     if(!prefs)return
     try{
       const id=await invoke<number>("launch",{shell,cols:90,rows:30})
-      return add(id,shell)
+      return await add(id,shell)
     }catch(e){warn(String(e))}
   }
   function close(tab:Tab){
@@ -191,7 +207,8 @@ function App(){
       if(document.querySelector("dialog[open]")||review||locked||device||tool||shelf)return
       if(e.key==="Escape"){showSearch(false);showSettings(false);active?.term.focus()}
       if(!e.ctrlKey || !e.shiftKey)return
-      if(e.code==="KeyT"){
+      if(e.code==="KeyP")setQuick(true)
+      else if(e.code==="KeyT"){
         if(active?.remote) editor(list.find(s=>s.profile.id===active.remote?.profile.id)??{profile:{...active.remote.profile,id:null},stored:false})
         else if(active?.shell==="console"){presetDevice(library.devices.find(d=>d.id===active.deviceId));openDevice([])}
         else void launch(active?.shell==="cmd"?"cmd":"powershell")
@@ -212,11 +229,12 @@ function App(){
   const launcher=(shell:Shell)=><button key={shell} disabled={!prefs} onClick={()=>launch(shell)}>
     {shell==="cmd"?<SquareTerminal/>:<Terminal/>}{names[shell]}<Plus className="last"/></button>
   return <main>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.0.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.1.0</small>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
-      <button className="last" disabled={!prefs} title="Automation" onClick={()=>setAutomation(true)}>Automation</button>
-      <button disabled={!prefs} title="Operations" onClick={()=>setOps(true)}>Operations</button>
-      <button disabled={!prefs} onClick={()=>openShelf(true)} title="Workspaces"><LayoutGrid/>Workspaces</button>
+      <button className="last quickButton" disabled={!prefs} title="Quick open · Ctrl+Shift+P" aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ P</kbd></button>
+      <button disabled={!prefs} title="Automation" onClick={()=>setAutomation(true)}><Workflow/><span>Automation</span></button>
+      <button disabled={!prefs} title="Operations" onClick={()=>setOps(true)}><Activity/><span>Operations</span></button>
+      <button disabled={!prefs} onClick={()=>openShelf(true)} title="Workspaces"><LayoutGrid/><span>Workspaces</span></button>
       <button title="Toggle sidebar" onClick={()=>showSidebar(!sidebar)}><PanelLeft/></button>
       <button title="Appearance" onClick={()=>showSettings(!settings)}><Settings2/></button>
     </header>
@@ -227,16 +245,17 @@ function App(){
           {s.shell==="ssh"?list.find(l=>l.profile.id===s.ref)?.profile.name:library.devices.find(d=>d.id===s.ref)?.name} · Review</button>)}
           <button onClick={()=>queue(undefined)}>Dismiss</button></>}
         {library.devices.length>0&&<><h4>Saved devices</h4>{library.devices.map(d=><button className="profile" key={d.id} onClick={()=>{presetDevice(d);openDevice([])}}><SquareTerminal/><span>{d.name}<small>{d.settings.protocol} · {d.settings.host}</small></span></button>)}</>}
-        <ProfileList list={list} edit={editor}/>
+        <ProfileList list={list} edit={editor} selected={active?undefined:editing?.profile.id}/>
         <h4><FolderOpen/>Local profiles</h4>{shells.map(launcher)}
-        <h4>Sessions · {tabs.length}</h4>
+        <h4>Sessions <span className="count">{tabs.length} / 8</span></h4>
+        {!tabs.length&&<p className="emptySessions">No open sessions</p>}
         {tabs.map(t=><button key={t.id} className={t===active?"on":""} title={t.endpoint} onClick={()=>select(t)}><i className={t.ended?"off":""}/>{t.title} {t.id}</button>)}
-        {prefs && <div role="separator" aria-label="Resize sidebar" className="grip" onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
+        {prefs && <div tabIndex={0} aria-valuemin={180} aria-valuemax={360} aria-valuenow={prefs.width} aria-orientation="vertical" onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();save({...prefs,width:Math.max(180,Math.min(360,prefs.width+(e.key==="ArrowRight"?10:-10)))})}}} role="separator" aria-label="Resize sidebar" className="grip" onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))setPrefs({...prefs,width:Math.max(180,Math.min(360,Math.round(e.clientX)))})}}
           onPointerUp={()=>save(prefs)}/>}
       </aside>}
       <article style={{background:active&&prefs?themes[active.remote?.profile.palette||prefs.palette].background:undefined}}>
-        <nav inert={locked}><div className="tabs">{tabs.map(t=><div key={t.id} className={t===active?"selected":""}>
+        <nav className={tabs.length?"":"emptyTabs"} inert={locked}><div className="tabs">{tabs.map(t=><div key={t.id} className={t===active?"selected":""}>
           <button title={t.endpoint} onClick={()=>select(t)}><Terminal/>{t.title} {t.id}</button>
           <button title="Close session" onClick={()=>close(t)}><X/></button></div>)}</div>
           <button title="New SSH connection" disabled={!prefs} onClick={()=>editor()}><Plus/></button>
@@ -253,7 +272,7 @@ function App(){
           <button title="Close search" onClick={()=>{showSearch(false);active.term.focus()}}><X/></button></div>}
         {!active && prefs && <Connections list={list} key={revision} saved={editing} lock={lock} refresh={reload}
           close={tabs.length?()=>select(tabs.at(-1)):undefined}
-          opened={(result,profile)=>add(result.id,"ssh",{profile,details:result.details})}/>}
+          opened={(result,profile)=>void add(result.id,"ssh",{profile,details:result.details}).catch(e=>warn(String(e)))}/>}
         {details && active?.remote && <div className="details"><b>{active.endpoint}</b>
           <code>{active.remote.details.fingerprint}</code>
           <p>{active.remote.details.key} · {active.remote.details.kex} · {active.remote.details.cipher}</p>
@@ -268,9 +287,20 @@ function App(){
     </section>
     <footer><i className={active?.ended?"off":""}/>{active?(active.ended?"Exited · ":"")+active.endpoint:"Ready"}<span className="last">{active && active.term.cols+" × "+active.term.rows}</span>{active?.remote?"SSH-2":active?.label?"Unencrypted":"Windows"}</footer>
     {shelf&&<Shelf layouts={library.layouts} close={()=>openShelf(false)} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
-    {prefs && device && <Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);add(id,"console",undefined,label,ref)}}/>}
+    {prefs && device && <Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);void add(id,"console",undefined,label,ref).catch(e=>warn(String(e)))}}/>}
     {automation&&<Suspense fallback={null}><Automation tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setAutomation(false)}/></Suspense>}
-    {ops&&<Suspense fallback={null}><Operations tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setOps(false)} terminal={(id,label)=>{setOps(false);add(id,"console",undefined,label)}}/></Suspense>}
+    {quick&&<QuickOpen close={()=>setQuick(false)} items={[
+      {label:"New SSH connection",kind:"Action",open:()=>editor()},
+      {label:"Device console",kind:"Action",open:()=>openDevice([])},
+      ...shells.map(s=>({label:names[s],kind:"Local shell",open:()=>void launch(s)})),
+      {label:"Operations",kind:"Action",open:()=>setOps(true)},
+      {label:"Automation",kind:"Action",open:()=>setAutomation(true)},
+      {label:"Workspaces",kind:"Action",open:()=>openShelf(true)},
+      ...tabs.map(t=>({label:t.title+" · "+t.id,kind:t.ended?"Exited":"Session",open:()=>select(t)})),
+      ...list.map(s=>({label:s.profile.name+" · "+s.profile.host,kind:"SSH profile",open:()=>editor(s)})),
+      ...library.devices.map(d=>({label:d.name,kind:"Device",open:()=>{presetDevice(d);openDevice([])}}))
+    ]}/>}
+    {ops&&<Suspense fallback={null}><Operations tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setOps(false)} terminal={(id,label)=>{setOps(false);void add(id,"console",undefined,label).catch(e=>warn(String(e)))}}/></Suspense>}
     {tool && active && <Workspace id={active.id} title={tool} endpoint={active.endpoint} close={()=>openTool(undefined)}/>}
     {review && <dialog ref={dialog} onCancel={()=>setReview(undefined)}><h3>Review paste into {review.tab.endpoint} {review.tab.id}</h3>
       <p>Line breaks can execute commands. Control characters are shown escaped.</p>

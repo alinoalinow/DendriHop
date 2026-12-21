@@ -183,7 +183,13 @@ pub async fn directory(
         .map_err(|e| e.to_string())?
         .filter(|e| valid(&e.file_name()))
         .map(|e| (e.file_name(), e.file_type().is_dir(), e.metadata().len()))
-        .collect();
+        .take(10001)
+        .collect::<Vec<_>>();
+    if entries.len() > 10000 {
+        return Err(
+            "Directory exceeds the 10,000 entry display limit. Open a smaller directory.".into(),
+        );
+    }
     Ok(Listing { path, entries })
 }
 async fn ack(stream: &mut (impl tokio::io::AsyncRead + Unpin)) -> std::io::Result<()> {

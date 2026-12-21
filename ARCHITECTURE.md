@@ -1,6 +1,6 @@
 # Architecture
 
-The Tauri host serves a bundled React interface to one WebView2 window. src/main.tsx owns workspace selection, splits and layout restoration. src/terminal.ts connects xterm.js to Rust through named IPC commands. Rust stores up to eight live terminals under increasing IDs. A binary output frame ends in a live marker, with an empty frame reserved for EOF. The frontend polls less often when idle and waits for xterm to consume output before reading again.
+The Tauri host serves a bundled React interface to one WebView2 window. src/main.tsx owns workspace selection, splits and layout restoration. src/terminal.ts connects xterm.js to Rust through named IPC commands. Rust stores up to eight live terminals under increasing IDs. A binary output frame ends in a live marker, with an empty frame reserved for EOF. The terminal module and smoke harness are separate chunks loaded only when needed. Resize events are coalesced per animation frame. The frontend polls less often when idle and waits for xterm to consume output before reading again.
 
 | Rust component | Responsibility |
 |---|---|

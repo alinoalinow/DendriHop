@@ -34,8 +34,13 @@ async function typeValue(selector:string,value:string){
  await new Promise(resolve=>setTimeout(resolve,40))
 }
 export async function testLayout(phase:string|null,stage:(n:number)=>void){
+ stage(55)
+ ;(await waitFor("button[aria-label='Quick open']")).click()
+ await typeValue(".quick[open] input","Automation")
+ const action=await waitFor(".quick .choice")
+ if(!action.textContent?.includes("Automation")||document.querySelectorAll(".quick .choices button").length!==1)throw Error("Quick open failed")
+ action.click()
  stage(51)
- ;(await waitFor("button[title='Automation']")).click()
  ;(await waitFor(".flow[open] .target input")).click()
  await waitFor(".flow .target .alarm")
  ;(await waitFor(".flow .oprun")).click()

@@ -201,6 +201,9 @@ fn memory_mode(window: tauri::WebviewWindow, idle: bool) {
     });
 }
 fn main() {
+    // Limit idle GPU memory. Preserve any explicit WebView2 configuration.
+    let software = std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none()
+        && !std::env::args_os().any(|a| a == "--hardware-rendering");
     tauri::Builder::default()
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("local-navigation")
@@ -209,6 +212,9 @@ fn main() {
                         && url.host_str() == Some("tauri.localhost")
                         && matches!(url.scheme(), "http" | "https")
                         && url.port().is_none()
+                        && url.username().is_empty()
+                        && url.password().is_none()
+                        && url.query().is_none()
                         && matches!(url.path(), "/" | "/index.html")
                 })
                 .build(),
@@ -216,7 +222,7 @@ fn main() {
         .manage(Mutex::new(Tabs::default()))
         .manage(ssh::Pending::default())
         .manage(ssh::auth::Questions::default())
-        .setup(|app| {
+        .setup(move |app| {
             let path = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&path)?;
             let mut db = if smoke_mode() {
@@ -234,6 +240,42 @@ fn main() {
                 },
             )?;
             app.manage(Mutex::new(db));
+            // WebView2 requires the same flags in every window sharing a profile.
+            // If another build owns the profile, try its renderer without changing storage.
+            let external = std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_some();
+            let open = |low: bool| -> tauri::Result<_> {
+                let window = tauri::WebviewWindowBuilder::from_config(
+                    app.handle(),
+                    &app.config().app.windows[0],
+                )?;
+                if low {
+                    window.additional_browser_args("--disable-gpu").build()
+                } else {
+                    window.build()
+                }
+            };
+            let retry = std::env::var_os("DENDRIHOP_RENDERER_RETRY");
+            let low = retry.as_ref().map_or(software, |v| v == "software");
+            if retry.is_some() {
+                std::env::remove_var("DENDRIHOP_RENDERER_RETRY");
+            }
+            if let Err(error) = open(low) {
+                // WebView2 caches a failed environment within this process. Retry once
+                // in a fresh process only for ERROR_INVALID_STATE (shared profile flags).
+                if external || retry.is_some() || !error.to_string().contains("0x8007139F") {
+                    return Err(error.into());
+                }
+                let mut next = std::process::Command::new(std::env::current_exe()?);
+                next.args(std::env::args_os().skip(1)).env(
+                    "DENDRIHOP_RENDERER_RETRY",
+                    if low { "hardware" } else { "software" },
+                );
+                let mut child = next.spawn()?;
+                if smoke_mode() {
+                    std::process::exit(child.wait()?.code().unwrap_or(1))
+                }
+                std::process::exit(0);
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

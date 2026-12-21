@@ -16,12 +16,13 @@ try {
     if ($LASTEXITCODE) {throw 'Source archive failed'}
     Copy-Item RELEASE-NOTES.md $dir
     $portable="DendriHop-$version-portable-x64.zip"
-    $docs=@('LICENSE','README.md','RELEASE-NOTES.md','INSTALLATION.md','USER-GUIDE.md','FEATURE-STATUS.md','SETTINGS-REFERENCE.md','AI-INTEGRATION.md','MCP-INTEGRATION.md','PLUGIN-DEVELOPMENT.md','THIRD-PARTY-NOTICES.md','THIRD-PARTY-LICENSES.txt','SECURITY.md','THREAT-MODEL.md','ARCHITECTURE.md','PERFORMANCE-1.0.0.md','TESTING.md','RELEASE-CHECKLIST.md','BUILD-WINDOWS.md','CONTRIBUTING.md','LICENSE-DECISIONS.md')
+    $docs=@('connection-editor.png','LICENSE','README.md','RELEASE-NOTES.md','INSTALLATION.md','USER-GUIDE.md','FEATURE-STATUS.md','SETTINGS-REFERENCE.md','AI-INTEGRATION.md','MCP-INTEGRATION.md','PLUGIN-DEVELOPMENT.md','THIRD-PARTY-NOTICES.md','THIRD-PARTY-LICENSES.txt','SECURITY.md','THREAT-MODEL.md','ARCHITECTURE.md','PERFORMANCE-1.1.0.md','TESTING.md','RELEASE-CHECKLIST.md','BUILD-WINDOWS.md','CONTRIBUTING.md','LICENSE-DECISIONS.md')
     Compress-Archive -LiteralPath (@($exe.FullName)+$docs) -DestinationPath "$dir/$portable" -Force
     $manifest=foreach ($name in @($portable,'DendriHop.exe',"DendriHop-$version-x64.msi",$source)) {
         "$((Get-FileHash -LiteralPath "$dir/$name" -Algorithm SHA256).Hash)  $name"
     }
     $manifest | Set-Content "$dir/SHA256SUMS.txt" -Encoding ascii
+    & "$PSScriptRoot/verify-release.ps1" -RequireSignature:(!$Candidate)
     $manifest
 } finally {
     Pop-Location

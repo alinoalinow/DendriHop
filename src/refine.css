@@ -1,0 +1,55 @@
+:root{--line:#293940;--mint:#63e2c2;--muted:#a1b5c2;scrollbar-color:#40515b transparent}
+header{height:56px;flex-shrink:0;gap:6px;background:#10181e}
+header button{font-size:13px;font-weight:500;gap:7px;color:#c4d2da}
+header button svg{color:#94aab6}
+header .quickButton{border:1px solid #2e414a;background:#19262e;color:var(--muted);gap:10px;margin-right:8px;padding:6px 9px}
+header kbd{border:1px solid #3a4b53;background:#141e25;color:#bccdd3}
+header strong{margin-right:4px}
+aside{padding:0 12px 20px;background:#121c23;scrollbar-width:thin}
+aside button{font-size:13px;padding:10px}
+aside .new{background:#1b322f;color:var(--mint);border:1px solid #284944}
+aside>button:first-child{background:#1c2a33;border:1px solid #2a3a43;color:#d9e7ed}
+aside button:is(:hover,[aria-current=true]){background:#253840;color:white}
+aside h4{font-size:10px;letter-spacing:1.35px;color:#9eb3c0;margin:20px 8px 10px}
+aside h4 svg{display:none}
+aside h4 .count{margin-left:auto;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.emptySessions{font-size:12px;color:#9cb0bc;margin:6px 9px}
+nav.emptyTabs{display:none}
+.editor{background:radial-gradient(ellipse at 60% -30%,#1d3639,transparent 58%),#0e161c;padding:clamp(16px,4vh,48px) clamp(14px,4vw,70px);container-type:inline-size}
+.sheet{max-width:740px;background:#162129;border:1px solid #2d404a;box-shadow:0 12px 38px #050a0d4a;border-radius:16px;padding:24px 28px}
+.connectionTitle{min-width:0}
+.sheet .line h1{font-size:21px;letter-spacing:-.4px}
+.serverIcon{background:#1b3936;border:1px solid #28514c;border-radius:12px;display:grid;place-items:center;flex:0 0 46px;height:46px;color:var(--mint)}
+.endpoint{margin-top:4px;color:#a6bac5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.sheet .pages{flex-wrap:wrap;gap:3px;margin:21px 0 6px;padding:4px;border:1px solid #2a3a43;background:#0e171c;border-radius:9px}
+.sheet .pages button{flex:1;justify-content:center;min-height:32px;color:#aabdc8;border:0;border-radius:6px;padding:7px;font-size:13px}
+.sheet .pages .current{color:var(--mint);background:#243e3f;box-shadow:0 1px 3px #0003}
+.sheet label{color:#c6d6de;font-weight:500}
+.sheet .check{font-weight:400;color:#aec2cc}
+.sheet input:not([type=checkbox]),.sheet select,.filter{background:#101a20;border-color:#31434d;border-radius:7px;font-weight:400;min-height:39px}
+.sheet input::placeholder,.filter::placeholder{color:#829ba9}
+.profileDivider{display:flex;align-items:center;gap:10px;margin-top:20px;border-top:1px solid #2c3c45;padding-top:16px;font-weight:600}
+.profileDivider small{font-weight:400;border-radius:4px;padding:2px 6px;background:#23333d;color:#abc0cc}
+.actions{flex-wrap:wrap;margin-top:16px;position:sticky;bottom:-12px;background:#162129;z-index:1;padding-block:12px;box-shadow:0 -8px 12px -10px #0006}
+.editor{scroll-padding-bottom:88px}
+.sheet{padding-bottom:8px}
+@media(min-height:821px){.actions{bottom:-28px}}
+@media(max-height:820px){.sheet .row,.sheet .host{gap:12px}.sheet input:not([type=checkbox]),.sheet select{min-height:36px;height:36px;padding:7px 10px}.sheet .actions{margin-top:12px;padding-block:10px}.sheet .profileDivider{margin-top:12px;padding-top:10px}.sheet .pages{margin-bottom:0}}
+.actions .primary{padding-inline:22px}
+.sheet .trust code,.details code{user-select:text}
+footer{background:#111b21;flex-shrink:0}
+dialog.quick{width:min(590px,90vw);padding:10px;background:#15222a;color:#dce7ed;border-radius:14px}
+.quick>div:first-child,.quick button{display:flex;align-items:center;gap:10px}
+.quick>div:first-child{padding:4px 8px 12px;border-bottom:1px solid #384a55;color:var(--mint)}
+.quick input{flex:1;background:transparent;font-size:16px;outline:none}
+.quick button{background:transparent;margin:0}
+.quick .choices{max-height:min(420px,55vh);overflow:auto;padding-top:8px}
+.choices button{width:100%;padding:11px 14px;text-align:left}
+.choices span{overflow:hidden;text-overflow:ellipsis}
+.choices small{margin-left:auto;color:#adc4cd}
+.choices .choice,.choices button:hover{background:#21403f;color:var(--mint)}
+.choices p{padding:24px;text-align:center}
+@container(max-width:550px){.sheet{padding:15px}.sheet .row:not(.host){display:block}.sheet .pages button{min-width:22%}.sheet .host label:last-child{flex-basis:78px}.actions{gap:6px}}
+@media(max-height:820px){.editor{padding-top:12px}.sheet{padding-block:16px}.sheet label{margin-top:10px}.profileDivider{margin-top:12px;padding-top:10px}.sheet .pages{margin-top:12px}}
+@media(max-width:1120px){header .quickButton span,header .quickButton kbd,header:has(.splitbar) button span{display:none}}
+@media(max-width:900px){header button span{display:none}header strong{display:block}header:has(.splitbar) strong{display:none}header .quickButton{margin-right:0}}

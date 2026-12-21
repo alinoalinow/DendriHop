@@ -5,14 +5,8 @@ import {invoke} from "@tauri-apps/api/core"
 import {pastePolicy} from "./security"
 import {destination,Remote} from "./profiles"
 
-export type Shell = "cmd"|"powershell"
-export const names = {cmd:"Command Prompt",powershell:"PowerShell",ssh:"SSH",console:"Console"}
-export const themes = {
-  Graphite:{background:"#0d1114",foreground:"#dae4e6",cursor:"#54dfbd"},
-  Midnight:{background:"#11162c",foreground:"#e2e8ff",cursor:"#91b2ff"},
-  Paper:{background:"#f7f5ef",foreground:"#26333a",cursor:"#087460"}
-}
-export type Prefs = {size:number,font:string,palette:keyof typeof themes,width:number}
+import {Prefs,Shell,names,themes} from "./appearance"
+export type {Prefs,Shell} from "./appearance"
 export class Tab {
   term = new Terminal({scrollback:5000,cursorBlink:true,allowProposedApi:false,allowTransparency:false})
   fit = new FitAddon()
@@ -22,7 +16,13 @@ export class Tab {
   ended = false
   timer = 0
   idle = 0
-  observer = new ResizeObserver(()=>this.fit.fit())
+  private frame=0
+  observer = new ResizeObserver(()=>{
+    if(!this.frame)this.frame=requestAnimationFrame(()=>{
+      this.frame=0
+      if(this.host.isConnected&&this.host.clientWidth&&this.host.clientHeight)this.fit.fit()
+    })
+  })
   constructor(public id:number,public shell:Shell|"ssh"|"console",public error:(message:string)=>void,
     review:(tab:Tab,text:string)=>void,public refresh:()=>void,public remote?:Remote,public label?:string){
     if(remote){
@@ -68,7 +68,7 @@ export class Tab {
         if(event.type==="keydown")this.term.input("\x08")
         return false
       }
-      if(event.ctrlKey && event.shiftKey && ["KeyC","KeyF","KeyT","KeyW"].includes(event.code)) return false
+      if(event.ctrlKey && event.shiftKey && ["KeyC","KeyF","KeyT","KeyW","KeyP"].includes(event.code)) return false
       return true
     })
   }
@@ -119,6 +119,7 @@ export class Tab {
   dispose(){
     const closed=this.end()
     this.observer.disconnect()
+    cancelAnimationFrame(this.frame)
     this.host.remove()
     this.term.dispose()
     return closed

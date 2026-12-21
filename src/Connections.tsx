@@ -3,19 +3,22 @@ import {invoke} from "@tauri-apps/api/core"
 import {ArrowRight,Copy,KeyRound,Plus,Save,Server,ShieldCheck,Star,Trash2,X} from "lucide-react"
 import {connect,Connection,destination,initial,Profile,Saved} from "./profiles"
 
-export function ProfileList({list,edit}:{list:Saved[],edit:(saved?:Saved)=>void}){
+export function ProfileList({list,edit,selected}:{list:Saved[],selected?:number|null,edit:(saved?:Saved)=>void}){
   const [filter,setFilter]=useState("")
-  const matches=list.filter(({profile:p})=>[p.name,p.folder,destination(p)].join(" ").toLowerCase().includes(filter.toLowerCase()))
-    .sort(({profile:a},{profile:b})=>Number(b.favorite)-Number(a.favorite)||a.folder.localeCompare(b.folder)||a.name.localeCompare(b.name))
+  const [limit,more]=useState(60)
+  const matches=React.useMemo(()=>list.filter(({profile:p})=>[p.name,p.folder,destination(p)].join(" ").toLowerCase().includes(filter.toLowerCase()))
+    .sort(({profile:a},{profile:b})=>Number(b.favorite)-Number(a.favorite)||a.folder.localeCompare(b.folder)||a.name.localeCompare(b.name)),[list,filter])
   return <>
     <h4><Server/>SSH connections</h4>
     <button className="new" onClick={()=>edit()}><Plus/>New connection</button>
-    {list.length>0 && <input className="filter" type="search" aria-label="Find connections" placeholder="Find connections" value={filter} onChange={e=>setFilter(e.target.value)}/>}
-    {matches.map(saved=><button className="profile" key={saved.profile.id} onClick={()=>edit(saved)} title={destination(saved.profile)}>
+    {list.length>0 && <input className="filter" type="search" aria-label="Find connections" placeholder="Find connections" value={filter} onChange={e=>{setFilter(e.target.value);more(60)}}/>}
+    {list.length>0&&!matches.length&&<p className="emptySessions">No matching connections</p>}
+    {matches.slice(0,limit).map(saved=><button aria-current={saved.profile.id===selected?"true":undefined} className="profile" key={saved.profile.id} onClick={()=>edit(saved)} title={destination(saved.profile)}>
       {saved.profile.favorite?<Star fill="currentColor"/>:<Server/>}
       <span>{saved.profile.name}<small>{saved.profile.folder||saved.profile.host}</small></span>
       {saved.stored && <KeyRound className="last"/>}
     </button>)}
+    {matches.length>limit&&<button className="new" onClick={()=>more(limit+60)}>Show more · {matches.length-limit} left</button>}
   </>
 }
 
@@ -70,6 +73,7 @@ export function Connections({list,saved,lock,refresh,close,opened}:Props){
     if(keyMode&&!p.keyPath.trim())throw Error("Enter the private key path on the Session page.")
   }
   async function save(){
+    if(pending||saving)return
     setSaving(true)
     try{
       check()
@@ -107,6 +111,7 @@ export function Connections({list,saved,lock,refresh,close,opened}:Props){
     }catch(e){warn(String(e))}
   }
   async function start(approved:string|null=null){
+    if(pending||saving)return
     token.current=++sequence
     cancelled.current=false
     lock(true);busy(true);warn("");message("");verify("")
@@ -136,7 +141,8 @@ export function Connections({list,saved,lock,refresh,close,opened}:Props){
   }
   return <div className="editor">
     <div className="sheet">
-      <div className="line"><h1>{p.id?"Edit connection":"New SSH connection"}</h1>
+      <div className="line"><div className="serverIcon"><Server/></div><div className="connectionTitle"><h1>{p.id?"Edit connection":"New SSH connection"}</h1>
+        <div className="endpoint" title={p.host?destination(p):undefined}>{p.host?(p.user?destination(p):p.host+" · port "+p.port):"Enter the server address and your sign-in details"}</div></div>
         {close && !pending && <button className="last" title="Return to terminal" onClick={close}><X/></button>}</div>
       {challenge ? <div className="trust">
         <ShieldCheck/><h2>Verify this server</h2><strong>{destination(p)}</strong>
@@ -146,7 +152,7 @@ export function Connections({list,saved,lock,refresh,close,opened}:Props){
         <button className="primary" onClick={()=>start(challenge)}>Trust and connect</button>
       </div> : <>
       <fieldset disabled={pending||saving}>
-        <div className="pages">{pages.map(name=><button key={name} className={page===name?"current":""} onClick={()=>{show(name);warn("");message("")}}>{name}</button>)}</div>
+        <div className="pages">{pages.map(name=><button key={name} aria-pressed={page===name} className={page===name?"current":""} onClick={()=>{show(name);warn("");message("")}}>{name}</button>)}</div>
         {page==="Session" && <>
           <div className="row host">{field("host","Host name or IP","server.example.com")}{field("port","Port","",1,65535)}</div>
           <div className="row">{field("user","Username","Remote account")}
@@ -157,8 +163,8 @@ export function Connections({list,saved,lock,refresh,close,opened}:Props){
           {["agent","pageant"].includes(p.auth)&&field("agentPin","Agent identity fingerprint (optional)","SHA256:…")}
           {!p.auth && <><label>{keyMode?"Passphrase (optional)":"Password"}<input type="password" autoComplete="new-password" value={secret}
             placeholder={stored?"Stored securely · type to replace":""} onChange={e=>password(e.target.value)}/></label>
-          <label className="check"><input type="checkbox" checked={remember} onChange={e=>store(e.target.checked)}/>Remember credential with Windows DPAPI when saving</label></>}
-          <div className="row">{field("name","Saved name","Required to save")}{field("folder","Folder","Optional")}</div>
+          <label className="check"><input type="checkbox" checked={remember} onChange={e=>store(e.target.checked)}/>Remember credential with Windows protection</label></>}
+          <div className="profileDivider">Save as a profile <small>Optional</small></div><div className="row">{field("name","Saved name","Required to save")}{field("folder","Folder","Optional")}</div>
           {toggle("favorite","Favorite")}
         </>}
         {page==="Network" && <>

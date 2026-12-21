@@ -6,7 +6,7 @@ Keep fixtures synthetic. Include a regression test with fixes, commit both depen
 
 ## Before publishing
 
-The project uses MIT. Review third-party licenses and notices, and enable private vulnerability reporting. Run the Windows workflow on a clean runner, inspect the source archive, and verify version numbers and hashes. Sign executables before broad distribution. The workflow performs checks only and has read-only repository access.
+The project uses MIT. Review third-party licenses and notices, and enable private vulnerability reporting. Run the Windows workflow on a clean runner, inspect the source archive, and verify version numbers and hashes. Sign the executable before packaging the MSI and sign the installer before packaging the public release. The normal packaging path requires matching timestamped signatures. The workflow performs checks only and has read-only repository access.
 
 ## Release packaging
 

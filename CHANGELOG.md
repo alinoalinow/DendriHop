@@ -1,5 +1,13 @@
 # Changes
 
+## 1.1.0 · Release candidate
+
+- Add Quick Open, responsive SSH settings, keyboard sidebar resizing and incremental profile display.
+- Defer terminal loading, reduce idle rendering memory and combine rapid resize events.
+- Close newly opened shells if workspace restoration fails. Bound remote file listings to 10,000 displayed entries.
+- Upgrade russh-sftp to 4.0.0 and remove chrono. Restrict token use to HTTPS, add local server fingerprint review and reject direction overrides in decoded MCP requests.
+- Collect outstanding dependency notices and enforce matching timestamped signatures during normal release verification.
+
 ## 1.0.0 · Private candidate
 
 - Add optional GPT text streaming and reviewed MCP requests over stdio and HTTP.

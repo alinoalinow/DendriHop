@@ -9,7 +9,7 @@ Protect credentials, machine access, trusted host keys, local files and the inte
 | Secrets at rest | DPAPI bindings and separate vault | Settings, snippets, exports and clipboard history can contain sensitive text. |
 | Imported files | Bounded GNS3 reads, no ZIP extraction, strict extension schema | A parser defect remains possible. Use trusted sources. |
 | Automation | Explicit targets, preview, fixed actions and two concurrent targets | Production labels are manual. Cancellation cannot reverse accepted actions. |
-| External requests | Native approval, bounded responses, no HTTP redirects, per-request credentials | Remote services can retain data. A local MCP executable runs as the user. |
-| Build and updates | Lockfiles, pinned WiX digest, release checksums and private draft | Unsigned files require a trusted channel. There is no automatic updater. |
+| External requests | Native approval, executable hashes and write locks, bounded responses, HTTPS-only bearer credentials, no HTTP redirects | Remote services can retain data. A local MCP executable runs as the user. |
+| Build and updates | Lockfiles, pinned WiX digest, candidate checksums and mandatory signature verification in normal packaging | Unsigned files require a trusted channel. There is no automatic updater. |
 
 Before public distribution, review third-party licenses, sign packages, test upgrades on a clean Windows desktop, review the assistant boundary and retest dependency advisories. See [reporting guidance](SECURITY.md).

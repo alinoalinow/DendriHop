@@ -4,6 +4,9 @@ try {
     $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
     $binary = Get-Item src-tauri/target/release/DendriHop.exe
     if ($binary.VersionInfo.ProductVersion -ne $version) { throw 'Build the current version first.' }
+    if(Get-Command Get-AuthenticodeSignature -ErrorAction SilentlyContinue){
+        if($env:DENDRIHOP_REQUIRE_SIGNING -eq '1' -and (Get-AuthenticodeSignature -LiteralPath $binary.FullName).Status -ne 'Valid'){throw 'Sign the executable before packaging'}
+    }
     $text=[Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($binary.FullName))
     if ($text.Contains($env:USERPROFILE)) { throw 'Rebuild with scripts/release-binary.ps1 before packaging.' }
     $dir = "release/$version"

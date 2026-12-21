@@ -49,4 +49,4 @@ jobs:
           $version=(Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           ./tests/installer.ps1 -Package "release/$version/DendriHop-$version-x64.msi"
           ./scripts/package-release.ps1 -Candidate
-          ./scripts/verify-release.ps1
+          ./tests/portable.ps1

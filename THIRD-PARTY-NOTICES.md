@@ -1,19 +1,9 @@
 # Third-party notices
 
-This inventory covers the resolved Windows x64 Cargo graph including build dependencies and the npm runtime lock entries. It may include components excluded from the final executable. Each component retains its own terms. See THIRD-PARTY-LICENSES.txt for license and notice files collected from package roots. Audit bundled native sources, missing files and transitive terms before public distribution.
+This inventory covers the resolved Windows x64 Cargo graph including build dependencies and the npm runtime lock entries. It may include components excluded from the final executable. Each component retains its own terms. See THIRD-PARTY-LICENSES.txt for license and notice files collected from package roots and supplemental upstream texts in notices/ keyed to the exact crate revision. Review bundled native sources and transitive terms before public distribution.
 
-Packages inventoried: 405. Packages without a collected top-level notice: 10.
+Packages inventoried: 406. Packages without a collected top-level notice: 0.
 
-- Cargo alloc-stdlib 0.3.0
-- Cargo delegate 0.13.5
-- Cargo pageant 0.2.5
-- Cargo russh 0.66.2
-- Cargo russh-cryptovec 0.66.2
-- Cargo russh-util 0.66.0
-- Cargo selectors 0.41.0
-- Cargo webview2-com 0.39.1
-- Cargo webview2-com-macros 0.8.1
-- Cargo webview2-com-sys 0.39.1
 
 | Source | Package | Version | Declared license |
 |---|---|---|---|
@@ -56,7 +46,6 @@ Packages inventoried: 405. Packages without a collected top-level notice: 10.
 | Cargo | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
 | Cargo | cfg_aliases | 0.1.1 | MIT |
 | Cargo | chacha20 | 0.10.2 | MIT OR Apache-2.0 |
-| Cargo | chrono | 0.4.46 | MIT OR Apache-2.0 |
 | Cargo | cipher | 0.5.2 | MIT OR Apache-2.0 |
 | Cargo | cmov | 0.5.4 | Apache-2.0 OR MIT |
 | Cargo | const-oid | 0.10.3 | Apache-2.0 OR MIT |
@@ -166,6 +155,8 @@ Packages inventoried: 405. Packages without a collected top-level notice: 10.
 | Cargo | inout | 0.2.6 | MIT OR Apache-2.0 |
 | Cargo | ipnet | 2.12.3 | MIT OR Apache-2.0 |
 | Cargo | itoa | 1.0.19 | MIT OR Apache-2.0 |
+| Cargo | jiff | 1.1.1 | Unlicense OR MIT |
+| Cargo | jiff-core | 1.1.1 | Unlicense OR MIT |
 | Cargo | json-patch | 5.0.0 | MIT/Apache-2.0 |
 | Cargo | json5 | 0.4.1 | ISC |
 | Cargo | jsonptr | 0.8.2 | MIT OR Apache-2.0 |
@@ -253,7 +244,7 @@ Packages inventoried: 405. Packages without a collected top-level notice: 10.
 | Cargo | rusqlite | 0.44.0 | MIT |
 | Cargo | russh | 0.66.2 | Apache-2.0 |
 | Cargo | russh-cryptovec | 0.66.2 | Apache-2.0 |
-| Cargo | russh-sftp | 2.4.0 | Apache-2.0 |
+| Cargo | russh-sftp | 4.0.0 | Apache-2.0 |
 | Cargo | russh-util | 0.66.0 | Apache-2.0 |
 | Cargo | rustc-hash | 2.1.5 | Apache-2.0 OR MIT |
 | Cargo | rustc_version | 0.4.1 | MIT OR Apache-2.0 |

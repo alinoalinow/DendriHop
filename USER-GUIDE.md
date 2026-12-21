@@ -7,6 +7,12 @@
 5. Under **Operations**, choose **Monitor** for connected Linux machines, **Toolbox** for an authorized endpoint, or **Assistant** for optional external requests. The [operations guide](README.md#operations) lists dependencies.
 6. In **Automation**, choose This PC and preview System overview. Check the intended targets before approving. Mark production machines manually. Scripts are stored in plain text and can only be copied.
 
+## Finding sessions and profiles
+
+Use Quick Open in the header or press Ctrl+Shift+P. Filter by name, hostname or category. The first 100 matches are shown. Select a result with the arrow keys and press Enter. Escape dismisses the menu. Choosing a local shell starts it, while selecting an SSH profile opens the editor for review.
+
+The sidebar shows saved SSH entries in pages of 60. Use Find connections or Show more. Tab to the sidebar separator and use Left and Right to resize it. The connection editor shows the destination as you type. The Save and Connect buttons remain available when scrolling compact windows.
+
 ## Common problems
 
 | Symptom | Action |

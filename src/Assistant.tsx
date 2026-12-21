@@ -34,7 +34,7 @@ export default function Assistant(){
  {(gpt||tool||resource)&&<input placeholder={gpt?"Model ID":tool?"Exact tool name":"Resource URI"} value={name} onChange={e=>label(e.target.value)}/>}
  {mode!=="stdio"&&<input key={mode} type="password" autoComplete="off" ref={token} placeholder={gpt?"OpenAI API key":"Optional bearer token"}/>}
  {(gpt||tool)&&<textarea placeholder={gpt?"Type only what you want to send to OpenAI":"Arguments as a JSON object"} maxLength={4096} value={body} onChange={e=>write(e.target.value)}/>}
- <p>{gpt?"Uses your API account and may incur charges. No terminal history is attached.":mode==="stdio"?"Select a trusted standalone MCP executable per request. It runs with your Windows permissions.":"Use a trusted HTTPS endpoint or literal loopback. Redirects are blocked."} {tool&&!gpt?"Tool calls can change external systems. Check every argument.":""}</p>
+ <p>{gpt?"Uses your API account and may incur charges. No terminal history is attached.":mode==="stdio"?"Choose a standalone MCP server on a local disk. Check the SHA-256 before granting your Windows permissions.":"Bearer tokens require HTTPS. Plain HTTP is limited to loopback without credentials. Redirects are blocked."} {tool&&!gpt?"Tool calls can change external systems. Check every argument.":""}</p>
  <button className="oprun" onClick={()=>void send()}>Review request</button>
  </fieldset>
  {busy&&<button onClick={()=>void invoke("cancel_assistant")}>Cancel</button>}

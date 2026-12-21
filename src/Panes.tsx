@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react"
 import {Columns2,Rows2,Square,X,LayoutGrid} from "lucide-react"
-import {Tab,Prefs,themes} from "./terminal"
+import type {Tab} from "./terminal"
+import {Prefs,themes} from "./appearance"
 import {Layout} from "./layout"
 import "./panes.css"
 

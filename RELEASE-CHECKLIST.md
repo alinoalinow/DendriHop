@@ -11,11 +11,11 @@
 ## Before public distribution
 
 - [ ] Obtain explicit owner authorization for public visibility and publication.
-- [ ] Review third-party license obligations and collect ten missing top-level license notices.
+- [ ] Review third-party obligations, including the ten additional notices collected for this release.
 - [ ] Test live GPT streaming with a dedicated credential and approved external MCP endpoints.
 - [ ] Verify hardware, upgrades, rollback and clean desktop behavior beyond CI.
 - [ ] Review memory usage, sustained throughput, accessibility, input latency and frame rate.
-- [ ] Review the transitive chrono maintenance warning. Recheck all dependencies.
+- [x] Remove the transitive chrono dependency and repeat Rust and npm audits.
 - [ ] Arrange independent security review and signing. Verify Authenticode after signing, then regenerate checksums.
 - [ ] Confirm release assets exclude real profiles, private data, logs and keys.
 
