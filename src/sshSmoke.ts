@@ -1,0 +1,191 @@
+import {invoke} from "@tauri-apps/api/core"
+import {connect,Saved} from "./profiles"
+import {Prefs,Tab} from "./terminal"
+
+async function waitFor(selector:string){
+  for(let i=0;i<100;i++){
+    const element=document.querySelector<HTMLElement>(selector)
+    if(element)return element
+    await new Promise(resolve=>setTimeout(resolve,30))
+  }
+  throw Error("Missing editor control")
+}
+async function fill(label:string,value:string){
+  const field=Array.from(document.querySelectorAll(".sheet label")).find(l=>l.firstChild?.textContent?.startsWith(label))
+    ?.querySelector<HTMLInputElement|HTMLSelectElement>("input,select")
+  if(!field)throw Error("Missing field")
+  const select=field instanceof HTMLSelectElement
+  const prototype=select?HTMLSelectElement.prototype:HTMLInputElement.prototype
+  Object.getOwnPropertyDescriptor(prototype,"value")!.set!.call(field,value)
+  field.dispatchEvent(new Event(select?"change":"input",{bubbles:true}))
+  await new Promise(resolve=>setTimeout(resolve,20))
+}
+async function page(title:string){
+  const button=Array.from(document.querySelectorAll<HTMLButtonElement>(".pages button")).find(b=>b.textContent===title)
+  if(!button)throw Error("Missing settings page")
+  button.click()
+  await new Promise(resolve=>setTimeout(resolve,25))
+}
+
+async function typeValue(selector:string,value:string){
+ const field=await waitFor(selector)
+ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(field,value)
+ field.dispatchEvent(new Event("input",{bubbles:true}))
+ await new Promise(resolve=>setTimeout(resolve,40))
+}
+export async function testLayout(phase:string|null){
+ if(phase==="restart-read"){
+   const item=await waitFor("aside .profile")
+   if(!item.textContent?.includes("Test device")||document.querySelector(".tabs>div"))throw Error("Unexpected startup state")
+   ;(await waitFor("button[title='Workspaces']")).click()
+   const restore=await waitFor(".tools .restore")
+   if(!restore.parentElement?.textContent?.includes("Test layout"))throw Error("Saved layout missing")
+   restore.click()
+   await waitFor(".panes.stack .pane:nth-child(3) .xterm")
+   if(document.querySelectorAll(".tabs>div").length!==2||!document.querySelector(".tabs .selected")?.textContent?.includes("Command Prompt"))throw Error("Restored tab mismatch")
+   return
+ }
+ const device=await waitFor("aside button")
+ device.click()
+ await typeValue("input[placeholder='Device name']","Test device")
+ const save=Array.from(document.querySelectorAll<HTMLButtonElement>(".tools button")).find(b=>b.textContent==="Save")
+ save?.click()
+ await waitFor(".tools select option:nth-child(2)")
+ ;(await waitFor(".tools button[aria-label=Close]")).click()
+ ;(await waitFor("aside .profile")).click()
+ await waitFor(".tools select[aria-label='Saved device'] option:nth-child(2)")
+ if((document.querySelector("input[placeholder='Device name']") as HTMLInputElement).value!=="Test device")throw Error("Device reload")
+ ;(await waitFor(".tools button[aria-label=Close]")).click()
+ const shell=Array.from(document.querySelectorAll<HTMLButtonElement>("aside button")).find(b=>b.textContent==="Command Prompt")
+ shell?.click()
+ ;(await waitFor("button[title='Split side by side']")).click()
+ await waitFor(".panes .pane:nth-child(3) .xterm")
+ ;(await waitFor("button[title='Split top and bottom']")).click()
+ await waitFor(".panes.stack")
+ ;(await waitFor("button[title='Workspaces']")).click()
+ await typeValue("input[placeholder='Workspace name']","Test layout")
+ ;(await waitFor(".tools .go")).click()
+ const restore=await waitFor(".tools .restore")
+ if(phase==="restart-write"){await new Promise(resolve=>setTimeout(resolve,1500));return}
+ restore.click()
+ await waitFor(".tabs>div:nth-child(4)")
+ await waitFor(".panes.stack .pane:nth-child(3) .xterm")
+}
+export async function runSshTest(area:HTMLElement,prefs:Prefs,[port,path]:[number,string]){
+  await waitFor(".sheet")
+  const device=await waitFor("aside button")
+  device.click()
+  await waitFor(".tools[open]")
+  for(const protocol of ["Serial","Raw TCP","GNS3","Telnet"]){
+    const option=Array.from(document.querySelectorAll<HTMLButtonElement>(".tools button")).find(b=>b.textContent===protocol)
+    option?.click()
+    await new Promise(resolve=>setTimeout(resolve,35))
+    if(option?.getAttribute("aria-pressed")!=="true")throw Error("Protocol selection")
+    if(protocol==="Serial"){
+      const preset=Array.from(document.querySelectorAll<HTMLButtonElement>(".tools button")).find(b=>b.textContent==="115200 8N1")
+      preset?.click()
+      await new Promise(resolve=>setTimeout(resolve,35))
+      if(document.querySelector<HTMLInputElement>(".tools input[type=number]")?.value!=="115200")throw Error("Serial preset")
+    }
+    if(protocol==="GNS3"){
+      const command=await waitFor("input[aria-label='GNS3 Telnet command']")
+      if(!(command as HTMLInputElement).value.includes("--gns3"))throw Error("Missing console command")
+    }
+  }
+  ;(await waitFor(".tools button[aria-label=Close]")).click()
+  await fill("Host name","127.0.0.1")
+  await fill("Port",String(port))
+  await fill("Username","fixture")
+  await fill("Password","fixture-only")
+  await fill("Saved name","Fixture")
+  const remember=await waitFor(".sheet input[type=checkbox]")
+  remember.click()
+  await page("Network")
+  await fill("IP family","v4")
+  await page("SSH")
+  await fill("Cipher","aes256-ctr")
+  const compression=await waitFor(".sheet input[type=checkbox]")
+  compression.click()
+  await page("Terminal")
+  await fill("Terminal type","vt100")
+  await fill("Scrollback","1000")
+  const save=await waitFor(".actions .last")
+  save.click()
+  await waitFor(".notice")
+  const item=await waitFor("aside .profile")
+  item.click()
+  await waitFor("input[placeholder^='Stored securely']")
+  const [record]=await invoke<Saved[]>("profiles")
+  if(!record.stored || !record.profile.compression || record.profile.ip!=="v4" || JSON.stringify(record).includes("fixture-only"))throw Error("Profile failed")
+  const p=record.profile
+  const launch=await waitFor(".actions .primary")
+  launch.click()
+  const fingerprint=(await waitFor(".trust code")).textContent
+  if(!fingerprint?.startsWith("SHA256:"))throw Error("Missing fingerprint")
+  const session=await connect(p,"",true,2,fingerprint)
+  if(session.status!=="Connected"||session.details.cipher!==p.cipher)throw Error("Negotiation failed")
+  let failed=false
+  const tab=new Tab(session.id,"ssh",()=>{failed=true},()=>{},()=>{},{profile:p,details:session.details})
+  try{
+    tab.mount(area,prefs)
+    tab.term.input("fixture-check\r")
+    for(let i=0;i<100&&!tab.search.findNext("fixture-response");i++){
+      await new Promise(resolve=>setTimeout(resolve,50))
+    }
+    if(failed||!tab.search.findNext("fixture-response")||tab.term.options.scrollback!==1000)throw Error("Remote terminal failed")
+    await invoke("exercise_tools",{id:session.id})
+    const listing=await invoke<{entries:string[][]}>("directory",{id:session.id,path:"/",action:"list",name:"",newName:""})
+    if(listing.entries[0]?.[0]!=="test.txt")throw Error("SFTP listing")
+    for(const [action,name,newName,expected] of [["mkdir","sample","","sample"],["rename","sample","renamed","renamed"],["rmdir","renamed","","test.txt"],["delete","test.txt","",""]]){
+      const result=await invoke<{entries:string[][]}>("directory",{id:session.id,path:"/",action,name,newName})
+      if(expected?!result.entries.some(e=>e[0]===expected):result.entries.length)throw Error("Folder operation")
+    }
+  }finally{tab.dispose()}
+  const mismatch=await connect(p,"",true,3).catch(String)
+  if(typeof mismatch!=="string"||!mismatch.includes("Host key changed"))throw Error("Host key enforcement failed")
+  const denied=await connect(p,"incorrect",false,4).catch(String)
+  if(typeof denied!=="string"||!denied.includes("Authentication denied"))throw Error("Wrong password accepted")
+  const key=await invoke<Saved>("save_profile",{profile:{...p,keyPath:path},secret:"test-passphrase",remember:true})
+  const login=await connect(key.profile,"",true,5)
+  if(login.status!=="Connected")throw Error("Key authentication failed")
+  await invoke("finish",{id:login.id})
+  for(const route of ["http","socks5"]){
+    const routed=await connect({...p,route,proxyHost:"127.0.0.1",proxyPort:port},"fixture-only",false,6)
+    if(routed.status!=="Connected")throw Error("Proxy failed")
+    await invoke("finish",{id:routed.id})
+  }
+  const attempt=connect({...p,auth:"interactive"},"",false,8)
+  for(let n=0;n<100;n++){
+    await new Promise(resolve=>setTimeout(resolve,30))
+    const challenge=await invoke<{round:number,prompts:string[]}|null>("challenge")
+    if(challenge){
+      if(challenge.prompts[0]!=="Fixture code")throw Error("Unexpected prompt")
+      await invoke("respond",{round:challenge.round,answers:["test-code"]})
+      break
+    }
+  }
+  const interactive=await attempt
+  if(interactive.status!=="Connected")throw Error("Interactive failed")
+  await invoke("finish",{id:interactive.id})
+  const jump=await connect({...p,id:null,route:"jump",jump:p.id,host:"fixture.invalid",pin:fingerprint},"fixture-only",false,9)
+  if(jump.status!=="Connected")throw Error("Jump failed")
+  await invoke("finish",{id:jump.id})
+  const agent=await connect({...p,auth:"agent"},"",false,10)
+  if(agent.status!=="Connected")throw Error("Agent failed")
+  await invoke("finish",{id:agent.id})
+  for(const protocol of ["Raw TCP","Telnet","GNS3"]){
+    const id=await invoke<number>("open_console",{settings:{protocol,host:"127.0.0.1",port,timeout:3,echo:false,crlf:true,bits:8,stop:1,baud:9600,flow:"none",parity:"none"}})
+    await invoke("input",{id,data:"ping\r"})
+    let data=""
+    for(let i=0;i<100&&!data.includes("pong");i++){
+      await new Promise(resolve=>setTimeout(resolve,20))
+      data+=String.fromCharCode(...(await invoke<number[]|null>("output",{id})??[]))
+    }
+    await invoke("finish",{id})
+    if(!data.includes("pong"))throw Error(protocol+" echo failed")
+  }
+  await invoke("forget_host",{host:p.host,port,fingerprint})
+  if((await invoke<Saved[]>("profiles"))[0].stored)throw Error("Stale credential")
+  await invoke("delete_profile",{id:p.id})
+  if((await invoke<Saved[]>("profiles")).length!==0)throw Error("Delete failed")
+}

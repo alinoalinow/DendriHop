@@ -1,0 +1,53 @@
+* {box-sizing:border-box}
+:root {font:14px "Segoe UI",sans-serif;color:#dbe4e7;background:#141a1e;color-scheme:dark;--line:#283136;--mint:#58dfbd}
+main,article {display:flex;flex-direction:column;height:100vh;overflow:hidden}
+header,footer,section,nav,.tabs,.tabs>div,button,h4,.find,[role=alert] {display:flex;align-items:center}
+header {height:52px;padding:0 12px 0 18px;gap:8px;border-bottom:1px solid var(--line)}
+header strong {font-size:17px;letter-spacing:-.4px}
+small,p,kbd {color:#91a1ac}
+header>svg,.welcome>svg {color:var(--mint)}
+button,select,input {font:inherit;background:transparent;color:inherit;border:none;border-radius:6px;padding:8px;gap:10px}
+button {cursor:pointer;white-space:nowrap}
+button:hover,.on {background:#263137;color:white}
+button:disabled {opacity:.5}
+button svg,h4 svg {width:17px;height:17px}
+.last {margin-left:auto}
+section {flex:1;min-height:0;align-items:stretch}
+aside {position:relative;padding:0 12px;border-right:1px solid var(--line);overflow:auto;flex-shrink:0}
+aside button,.welcome button {width:100%;padding:11px}
+aside .last {color:#78919b}
+h4 {margin:24px 10px 10px;color:#91a1ac;letter-spacing:1.6px;font-size:11px;text-transform:uppercase}
+.grip {position:absolute;right:0;top:0;width:6px;height:100%;cursor:ew-resize}
+.grip:hover {background:var(--mint)}
+article {flex:1;background:#0d1114;position:relative;height:auto;min-width:0}
+nav {height:44px;background:#171e22;border-bottom:1px solid var(--line);padding-right:8px}
+.tabs {overflow-x:auto;scrollbar-width:thin}
+.tabs>div {height:42px;border-right:1px solid var(--line);padding-left:6px}
+.selected {box-shadow:inset 0 2px var(--mint);background:#0d1114}
+.selected svg:first-child {color:var(--mint)}
+.stage {flex:1;min-height:0;padding:12px 4px 8px 14px}
+.stage>div {height:100%}
+.welcome {margin:auto;width:min(340px,88%);padding-bottom:40px}
+.welcome>svg {width:52px}
+h1 {font-size:26px;font-weight:600;letter-spacing:-.8px;margin:12px 0 24px}
+.welcome button {margin:10px 0;background:#171f24;border:1px solid #2a373e;padding:15px}
+.welcome button:hover {border-color:var(--mint)}
+.welcome button svg:first-child {color:var(--mint)}
+.welcome p {font-size:12px;margin-top:22px}
+kbd {background:#212a30;border-radius:4px;padding:3px 6px;font:11px Consolas}
+footer {height:28px;gap:12px;font-size:12px;color:#a6bbc5;border-top:1px solid var(--line);padding:0 18px}
+i {height:7px;width:7px;border-radius:50%;background:var(--mint)}
+.off {background:#88949b}
+dialog,.settings,.find {background:#1b2429;border:1px solid #35454e;border-radius:10px;box-shadow:0 12px 32px #0006;padding:20px;z-index:5}
+dialog {width:min(560px,90vw)}
+dialog::backdrop {background:#0009}
+dialog button {display:inline-flex;margin-right:10px;background:#31424b}
+pre {overflow:auto;max-height:40vh;background:#101415;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.settings,.find {position:absolute;top:48px;right:10px}
+.find {padding:6px;gap:5px}
+.settings {width:280px}
+.settings button {float:right;margin-top:-8px}
+label {display:block;margin-top:18px}
+select,input {background:#101618;accent-color:var(--mint)}
+label select,label input {display:block;width:100%;margin-top:5px}
+[role=alert] {background:#55372c;justify-content:space-between;padding:0 12px}

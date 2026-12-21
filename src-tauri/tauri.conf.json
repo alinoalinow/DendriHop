@@ -1,0 +1,14 @@
+{
+  "productName": "DendriHop",
+  "version": "0.7.0",
+  "identifier": "app.dendrihop.desktop",
+  "build": {"frontendDist":"../dist"},
+  "app": {
+    "windows":[{"title":"DendriHop","width":1160,"height":740,"minWidth":720,"minHeight":460}],
+    "security":{
+      "capabilities":[{"identifier":"local","windows":["main"],"permissions":[]}],
+      "csp":"default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle":{"icon":["icons/icon.ico"]}
+}

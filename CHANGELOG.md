@@ -1,0 +1,23 @@
+# Changes
+
+## 0.7.0
+
+- Verify entire transfer contents with SHA-256 and read-back checks, including resumed data.
+- Browse portable GNS3 projects, filter nodes and save matching local profiles.
+- Add serial presets, port refresh, line handling, modem signals and break support.
+- Package a per-user Windows x64 MSI and standalone release.
+
+## 0.6.0
+
+- Added a two-process Windows restart test for saved devices, split layout and focused session.
+- Added opt-in resumable SFTP uploads and downloads with partial-file validation.
+- Added GNS3 project and node labels, a copyable custom console command and a local project node picker.
+- Added Windows CI, contribution guidance and a security reporting policy.
+
+## 0.5.0
+
+Added split terminals, named workspaces, device profiles, transfer progress and cancellation.
+
+## 0.4.0
+
+Added file transfers, serial and network consoles, forwarding and GNS3 Telnet support.

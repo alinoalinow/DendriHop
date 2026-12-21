@@ -1,0 +1,31 @@
+name: Windows checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Build and test Windows client
+        shell: pwsh
+        run: |
+          rustup default stable
+          ./scripts/build.ps1
+      - name: Run isolated SSH and transfer fixtures
+        shell: pwsh
+        run: |
+          python -m pip install paramiko==5.1.0
+          python tests/ssh_loopback.py src-tauri/target/release/DendriHop.exe
+      - name: Package per-user Windows installer
+        shell: pwsh
+        run: ./scripts/installer.ps1

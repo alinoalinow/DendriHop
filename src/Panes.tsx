@@ -1,0 +1,69 @@
+import React,{useEffect,useRef,useState} from "react"
+import {Columns2,Rows2,Square,X,LayoutGrid} from "lucide-react"
+import {Tab,Prefs,themes} from "./terminal"
+import {Layout} from "./layout"
+import "./panes.css"
+
+export function Panes({tabs,current,focus,prefs,vertical,ratio,resize}:{tabs:Tab[],current:Tab,focus:(t:Tab)=>void,prefs:Prefs,vertical:boolean,ratio:number,resize:(n:number)=>void}){
+  const grid=useRef<HTMLDivElement>(null)
+  const split=tabs.length===2
+  const tracks=ratio+"% 6px minmax(0,1fr)"
+  useEffect(()=>{current.term.focus()},[current,split,vertical])
+  return <div ref={grid} className={"panes "+(vertical?"stack":"")} style={split?vertical?{gridTemplateRows:tracks}:{gridTemplateColumns:tracks}:{}}>
+    {tabs.map((tab,i)=><React.Fragment key={tab.id}>
+      {i===1&&<div role="separator" aria-label="Resize terminals" aria-orientation={vertical?"horizontal":"vertical"} tabIndex={0} className="divider"
+        onKeyDown={e=>{if(e.key.startsWith("Arrow"))resize(ratio+(["ArrowUp","ArrowLeft"].includes(e.key)?-3:3))}}
+        onDoubleClick={()=>resize(50)} onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){
+          const rect=grid.current!.getBoundingClientRect()
+          resize(100*(vertical?(e.clientY-rect.top)/rect.height:(e.clientX-rect.left)/rect.width))
+        }}}/>}
+      <div className={"pane "+(current===tab?"focused":"")} onFocusCapture={()=>focus(tab)} onPointerDown={()=>focus(tab)}
+        style={{background:themes[tab.remote?.profile.palette||prefs.palette].background}}>
+        {split&&<button className="paneLabel" onClick={()=>tab.term.focus()}><i className={tab.ended?"off":""}/>{tab.endpoint} · {tab.id}</button>}
+        <Mount tab={tab} prefs={prefs}/>
+      </div>
+    </React.Fragment>)}
+  </div>
+}
+function Mount({tab,prefs}:{tab:Tab,prefs:Prefs}){
+  const stage=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    tab.mount(stage.current!,prefs,false)
+    return ()=>{tab.observer.disconnect();tab.host.remove()}
+  },[tab])
+  useEffect(()=>tab.apply(prefs),[tab,prefs])
+  return <div className="stage" ref={stage}/>
+}
+export function Split({active,tabs,split,change}:{active:Tab,tabs:Tab[],split:boolean,change:(vertical:boolean,other?:Tab)=>void}){
+  const [picked,pick]=useState(0)
+  const others=tabs.filter(t=>t!==active&&!t.ended)
+  const target=others.find(t=>t.id===picked)??others.at(-1)
+  return <div className="splitbar">
+    <select aria-label="Second terminal" value={target?.id??0} onChange={e=>pick(+e.target.value)}>
+      {!others.length&&<option value={0}>New PowerShell</option>}
+      {others.map(t=><option key={t.id} value={t.id}>{t.title} · {t.id}</option>)}
+    </select>
+    <button title="Split side by side" onClick={()=>change(false,target)}><Columns2/></button>
+    <button title="Split top and bottom" onClick={()=>change(true,target)}><Rows2/></button>
+    {split&&<button title="Single pane" onClick={()=>change(false,active)}><Square/></button>}
+  </div>
+}
+export function Shelf({layouts,save,remove,restore,close}:{layouts:Layout[],save:(name:string)=>void,remove:(name:string)=>void,restore:(l:Layout)=>Promise<void>,close:()=>void}){
+  const [name,set]=useState(""),[error,warn]=useState(""),[busy,lock]=useState(false)
+  const ref=useRef<HTMLDialogElement>(null)
+  useEffect(()=>ref.current?.showModal(),[])
+  return <dialog className="tools" ref={ref} onCancel={e=>{e.preventDefault();if(!busy)close()}}>
+    <div><LayoutGrid/><strong>Workspaces</strong><button className="last" disabled={busy} onClick={close}><X/></button></div>
+    <p>Save your open tabs and split layout. Restore opens fresh shells alongside existing tabs. Review SSH and device profiles before connecting.</p>
+    <fieldset disabled={busy}><div><input placeholder="Workspace name" maxLength={80} value={name} onChange={e=>set(e.target.value)}/>
+      <button className="go" disabled={!name.trim()} onClick={()=>{try{
+        if(layouts.some(l=>l.name===name.trim())&&!confirm("Replace this workspace?"))return
+        save(name.trim());set("");warn("")
+      }catch(e){warn(String(e))}}}>Save layout</button></div>
+    {layouts.map(l=><div key={l.name}><strong>{l.name}</strong><small>{l.slots.length} tabs · {l.pair.length?(l.vertical?"Stacked":"Side by side"):"Single pane"}</small>
+      <button className="last restore" onClick={()=>{lock(true);restore(l).then(close).catch(e=>{warn(String(e));lock(false)})}}>Restore</button>
+      <button onClick={()=>{if(confirm("Delete "+l.name+"?"))try{remove(l.name)}catch(e){warn(String(e))}}}>Delete</button></div>)}</fieldset>
+    <output>{error}</output>
+  </dialog>
+}
