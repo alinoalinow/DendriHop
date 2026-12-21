@@ -381,6 +381,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("fixture.exe");
         std::fs::write(&path, b"abc").unwrap();
+        // Windows CI can provide TEMP as a short path. Review the original file.
+        let resolved = std::fs::canonicalize(&path).unwrap();
+        let original = resolved.to_str().unwrap().strip_prefix(r"\\?\").unwrap();
+        if original != path.to_str().unwrap() {
+            assert!(trusted_executable(&path).is_err());
+        }
+        let path = std::path::PathBuf::from(original);
         let (guard, hash) = trusted_executable(&path).unwrap();
         assert_eq!(
             hash,
