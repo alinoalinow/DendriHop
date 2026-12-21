@@ -30,7 +30,7 @@ russh-sftp = "4"
 serial2 = "0.2"
 rfd = {version="0.15", default-features=false}
 tempfile="3"
-windows-core="0.62"
+windows-core="0.101"
 webview2-com="0.39"
 socket2 = "0.6"
 [features]
