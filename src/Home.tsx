@@ -1,3 +1,4 @@
+import {invoke} from "@tauri-apps/api/core"
 import {useEffect,useMemo,useRef,useState} from "react"
 import {ArrowUpRight,Server,Terminal,SquareTerminal,Cable,Layers,Activity,NotebookText,Workflow,Star,SlidersHorizontal,X} from "lucide-react"
 import {Desk,commands,bindings,defaults} from "./desk"
@@ -36,6 +37,7 @@ export function Home({desk,list,tabs,workspaces,run,edit,select}:{desk:Desk,list
 }
 export function Customize({desk,update,prefs,save,active,refresh,close}:{desk:Desk,update:(d:Desk)=>void,prefs:Prefs,save:(p:Prefs)=>void,active?:Tab,refresh:()=>void,close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null)
+ const [display,status]=useState("")
  const [page,show]=useState("Interface")
  useEffect(()=>{ref.current?.showModal()},[])
  return <dialog className="custom" aria-label="Settings" ref={ref} onCancel={close}>
@@ -47,16 +49,27 @@ export function Customize({desk,update,prefs,save,active,refresh,close}:{desk:De
  <label className="check"><input type="checkbox" checked={desk.copyHistory} onChange={e=>update({...desk,copyHistory:e.target.checked})}/>Keep copied scripts in memory</label>
  <p>Turning this off clears this window’s history. It does not clear the Windows clipboard or saved scripts. Saved scripts are plain text.</p>
  </>:page==="Interface"?<>
+ <button onClick={()=>invoke("next_display").then(()=>status("Moved to the next display.")).catch(e=>status(String(e)))}>Move window to next display</button>
+ <span role="status">{display}</span>
  <label>Interface theme<select value={desk.light?"Light":"Dark"} onChange={e=>update({...desk,light:e.target.value==="Light"})}><option>Dark</option><option>Light</option></select></label>
  {([["compact","Compact explorer"],["showSaved","Show saved connections on Home"],["showTools","Show tools on Home"],["startSSH","Open SSH editor at startup"]] as const).map(([k,l])=><label key={k} className="check"><input type="checkbox" checked={desk[k]} onChange={()=>update({...desk,[k]:!desk[k]})}/>{l}</label>)}
  </>:page==="Terminal"?<>
+ <label className="check"><input type="checkbox" checked={desk.reader} onChange={e=>update({...desk,reader:e.target.checked})}/>Terminal screen reader mode</label>
+ <label className="check"><input type="checkbox" checked={desk.contrast} onChange={e=>update({...desk,contrast:e.target.checked})}/>Increase terminal text contrast</label>
  <label>Font<select value={prefs.font} onChange={e=>save({...prefs,font:e.target.value})}>{["Consolas","Cascadia Mono","Courier New"].map(f=><option key={f}>{f}</option>)}</select></label>
  <label>Size · {prefs.size}px<input type="range" min="10" max="26" value={prefs.size} onChange={e=>save({...prefs,size:+e.target.value})}/></label>
  <label>Default palette<select value={prefs.palette} onChange={e=>save({...prefs,palette:e.target.value as Prefs["palette"]})}>{Object.keys(themes).map(f=><option key={f}>{f}</option>)}</select></label>
- {active&&<><label>Session background · {active.id}<select value={active.palette??""} onChange={e=>{active.palette=e.target.value as Tab["palette"]||undefined;active.apply(prefs);refresh()}}><option value="">Use profile or default</option>{Object.keys(themes).map(f=><option key={f}>{f}</option>)}</select></label>
+ <fieldset><legend>Local shells and device consoles</legend>
+ <label>Line height · {desk.spacing*10}%<input type="range" min="10" max="16" value={desk.spacing} onChange={e=>update({...desk,spacing:+e.target.value})}/></label>
+ <label>Cursor<select value={desk.cursor} onChange={e=>update({...desk,cursor:e.target.value as Desk["cursor"]})}>{["block","bar","underline"].map(c=><option key={c}>{c}</option>)}</select></label>
+ <label className="check"><input type="checkbox" checked={desk.blink} onChange={e=>update({...desk,blink:e.target.checked})}/>Blink cursor</label>
+ </fieldset>
+ {active&&<><label>Session group · this window<input maxLength={40} placeholder="Automatic" value={active.customGroup} onChange={e=>{active.customGroup=e.target.value;refresh()}}/></label>
+ <label>Session background · {active.id}<select value={active.palette??""} onChange={e=>{active.palette=e.target.value as Tab["palette"]||undefined;active.apply(prefs);refresh()}}><option value="">Use profile or default</option>{Object.keys(themes).map(f=><option key={f}>{f}</option>)}</select></label>
  <label>Session icon<select value={active.symbol} onChange={e=>{active.symbol=e.target.value;refresh()}}>{["Terminal","Server","Device","Star"].map(v=><option key={v}>{v}</option>)}</select></label></>}
  </>:<>
  {commands.map(k=><label className="shortcut" key={k}>{bindings[k]}<span className="last">Ctrl + Shift +</span><select value={desk[k]} onChange={e=>{const key=e.target.value,other=commands.find(c=>desk[c]===key);update({...desk,...(other?{[other]:desk[k]}:{}),[k]:key})}}>{"ABCDEFGHIJKLMNOPQRSTUWXYZ".split("").map(c=><option key={c}>{c}</option>)}</select></label>)}
+ <p>Ctrl + Shift + 1–8 selects a tab. Ctrl + Shift + Page Up or Page Down cycles through tabs.</p>
  <p>Choosing an assigned key swaps the shortcuts. Paste stays reserved.</p>
  <button onClick={()=>update({...desk,...Object.fromEntries(commands.map(k=>[k,defaults[k]]))})}>Reset shortcuts</button></>}
  </dialog>

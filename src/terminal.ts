@@ -2,7 +2,7 @@ import {Terminal} from "@xterm/xterm"
 import {FitAddon} from "@xterm/addon-fit"
 import {SearchAddon} from "@xterm/addon-search"
 import {invoke} from "@tauri-apps/api/core"
-import {pollDelay} from "./desk"
+import {pollDelay,type Desk} from "./desk"
 import {pastePolicy} from "./security"
 import {destination,Remote} from "./profiles"
 
@@ -22,6 +22,21 @@ export class Tab {
   host = document.createElement("div")
   deviceId?:string
   palette?:Prefs["palette"]
+  customGroup=""
+  get group(){
+    return this.customGroup.trim()||this.remote?.profile.folder.trim()||(this.remote?"SSH":this.shell==="console"?"Devices":"Local")
+  }
+  configure(d:Desk){
+    const profile=this.remote?.profile
+    this.term.options.screenReaderMode=d.reader
+    this.term.options.minimumContrastRatio=d.contrast?Math.max(4.5,profile?.contrast||1):profile?.contrast||1
+    if(!profile){
+      this.term.options.lineHeight=d.spacing/10
+      this.term.options.cursorStyle=d.cursor
+      this.term.options.cursorBlink=d.blink
+    }
+    if(this.host.isConnected)this.fit.fit()
+  }
   symbol="Terminal"
   reviewAll=()=>false
   ended = false

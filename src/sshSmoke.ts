@@ -140,6 +140,11 @@ export async function testLayout(phase:string|null,stage:(n:number)=>void){
  ;(await waitFor("button[title='Split top and bottom']")).click()
  await waitFor(".panes.stack")
  stage(57)
+ await waitFor(".sessionGroup button[aria-current=true]")
+ for(const [code,position] of [["Digit1","first"],["PageDown","last"],["PageUp","first"]]){
+   window.dispatchEvent(new KeyboardEvent("keydown",{code,ctrlKey:true,shiftKey:true,cancelable:true}))
+   await waitFor(".tabs>div:"+position+"-child button[aria-current=true]")
+ }
  const first=await waitFor(".tabs>div:first-child button")
  const id=first.parentElement!.dataset.tab
  for(const key of ["ArrowRight","ArrowLeft"]){

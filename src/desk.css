@@ -88,3 +88,11 @@ article{container-type:inline-size}
 .light :is(.alarm,[role=alert]){background:#ffeadf;color:#902c12}
 .light input::placeholder,.light textarea::placeholder{color:#596e7b}
 .light .opmetrics svg{background:#28414a}
+
+.custom .line{flex-wrap:wrap}
+.custom fieldset{border:1px solid var(--edge);border-radius:8px;margin:14px 0;padding:10px 14px}
+.custom legend,.sessionGroup summary{color:var(--accent)}
+aside details.sessionGroup{border:0;margin:4px 0 0 8px}
+.sessionGroup summary{overflow-wrap:anywhere;text-transform:none;letter-spacing:normal}
+.sessionGroup kbd{color:var(--dim);font-size:11px}
+main :is(button,summary,select,input,[role=separator]):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

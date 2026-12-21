@@ -1,4 +1,4 @@
-export const defaults={light:false,compact:false,showSaved:true,showTools:true,startSSH:false,reviewPaste:false,copyHistory:false,quick:"P",newTab:"T",find:"F",close:"W",copy:"C"}
+export const defaults={light:false,compact:false,showSaved:true,showTools:true,startSSH:false,reviewPaste:false,copyHistory:false,reader:false,contrast:false,blink:true,spacing:10,cursor:'block' as 'block'|'bar'|'underline',quick:"P",newTab:"T",find:"F",close:"W",copy:"C"}
 export type Desk=typeof defaults
 export const bindings={quick:"Quick open",newTab:"New session",find:"Find",close:"Close",copy:"Copy"}
 export const commands=Object.keys(bindings) as (keyof typeof bindings)[]
@@ -6,7 +6,9 @@ export function decodeDesk(raw:string|null):Desk{
  const d={...defaults}
  try{
   const x=JSON.parse(raw||"{}")
-  for(const k of ["light","compact","showSaved","showTools","startSSH","reviewPaste","copyHistory"] as const)if(typeof x[k]==="boolean")d[k]=x[k]
+  for(const k of ["light","compact","showSaved","showTools","startSSH","reviewPaste","copyHistory","reader","contrast","blink"] as const)if(typeof x[k]==="boolean")d[k]=x[k]
+  if(Number.isInteger(x.spacing)&&x.spacing>=10&&x.spacing<=16)d.spacing=x.spacing
+  if(["block","bar","underline"].includes(x.cursor))d.cursor=x.cursor
   const keys=commands.map(k=>x[k])
   if(keys.every(k=>typeof k==="string"&&/^[A-Z]$/.test(k)&&k!=="V")&&new Set(keys).size===keys.length)for(const k of commands)d[k]=x[k]
  }catch{}
@@ -24,3 +26,21 @@ export function pollDelay(idle:number,visible:boolean){
  return idle<6?10:idle<12?25:idle<20?60:150
 }
 export function remember(items:string[],text:string){return [text,...items.filter(x=>x!==text)].slice(0,20)}
+
+export function sessionIndex(code:string,current:number,count:number){
+ if(!count)return -1
+ if(code==="PageDown")return (current+1)%count
+ if(code==="PageUp")return current<=0?count-1:current-1
+ const index=/^Digit[1-8]$/.test(code)?Number(code.at(-1))-1:-1
+ return index<count?index:-1
+}
+
+export function sessionGroups<T extends {group:string}>(tabs:T[]){
+ const groups=new Map<string,T[]>()
+ for(const tab of tabs){
+   const entries=groups.get(tab.group)
+   if(entries)entries.push(tab)
+   else groups.set(tab.group,[tab])
+ }
+ return [...groups]
+}

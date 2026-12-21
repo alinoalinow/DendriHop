@@ -1,6 +1,6 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
-import {pollDelay,move,remember,decodeDesk,defaults} from "../src/desk.ts"
+import {sessionGroups,sessionIndex,pollDelay,move,remember,decodeDesk,defaults} from "../src/desk.ts"
 test("dashboard loads only known preferences and complete distinct bindings",()=>{
  assert.deepEqual(decodeDesk("invalid"),defaults)
  assert.deepEqual(decodeDesk(JSON.stringify({...defaults,quick:"V",light:true,password:"x"})),{...defaults,light:true})
@@ -42,4 +42,22 @@ test("privacy choices require boolean values and old workspaces default to no hi
  assert.equal(decodeDesk('{"copyHistory":"true"}').copyHistory,false)
  assert.equal(decodeDesk('{"reviewPaste":true}').reviewPaste,true)
  assert.equal(decodeDesk('{"copyHistory":true}').copyHistory,true)
+})
+
+test("session navigation wraps, skips missing slots and starts from Home",()=>{
+ assert.equal(sessionIndex("PageDown",7,8),0)
+ assert.equal(sessionIndex("PageUp",0,8),7)
+ assert.equal(sessionIndex("PageDown",-1,8),0)
+ assert.equal(sessionIndex("Digit8",0,8),7)
+ assert.equal(sessionIndex("Digit8",0,7),-1)
+ assert.equal(sessionIndex("PageUp",-1,0),-1)
+})
+test("grouping preserves first-seen order without reordering tabs",()=>{
+ const tabs=[{group:"CLI"},{group:"__proto__"},{group:"CLI"}]
+ assert.deepEqual(sessionGroups(tabs),[["CLI",[tabs[0],tabs[2]]],["__proto__",[tabs[1]]]])
+})
+test("terminal preferences reject malformed values",()=>{
+ assert.equal(decodeDesk('{"cursor":"bar","spacing":15}').cursor,"bar")
+ assert.equal(decodeDesk('{"spacing":15}').spacing,15)
+ assert.deepEqual(decodeDesk('{"cursor":"hidden","spacing":99,"reader":1,"blink":"false"}'),defaults)
 })

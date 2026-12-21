@@ -1,4 +1,4 @@
-# SSH settings in DendriHop 1.6.0
+# SSH settings in DendriHop 1.7.0
 
 The comparison uses the [PuTTY 0.79 configuration manual](https://the.earth.li/~sgtatham/putty/0.79/htmldoc/Chapter4.html). All SSH profile settings are applied when opening a session. Save persists the current values. Connect opens the current draft. Changes to a saved profile take effect on the next connection.
 

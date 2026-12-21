@@ -22,7 +22,7 @@ import "./connections.css"
 import {Panes,Split,Shelf} from "./Panes"
 import {Library,DeviceProfile,Layout,empty,decode,checkedLayout,storageKey} from "./layout"
 import {Home,Customize} from "./Home"
-import {commands,decodeDesk,move,remember,defaults} from "./desk"
+import {commands,decodeDesk,sessionGroups,sessionIndex,move,remember,defaults} from "./desk"
 import {LayoutGrid,House,Server,Cable,Star} from "lucide-react"
 
 import "./refine.css"
@@ -175,6 +175,8 @@ function App(){
   latest.current=desk
   function update(d:typeof desk){
     if(!d.copyHistory)record([])
+    if(d.reader!==desk.reader||d.contrast!==desk.contrast||d.spacing!==desk.spacing||d.blink!==desk.blink||d.cursor!==desk.cursor)
+      tabs.forEach(t=>t.configure(d))
     setDesk(d)
     if(!isolated.current)try{localStorage.setItem("desk.1",JSON.stringify(d))}catch{warn("Could not save interface preferences.")}
   }
@@ -187,6 +189,7 @@ function App(){
     try{
       const {Tab}=await import("./terminal")
       tab=new Tab(id,shell,warn,(tab,text)=>setReview({tab,text}),refresh,remote,label)
+      tab.configure(latest.current)
       tab.reviewAll=()=>latest.current.reviewPaste
     }catch(e){
       await invoke("finish",{id}).catch(()=>{})
@@ -241,7 +244,13 @@ function App(){
     function key(e:KeyboardEvent){
       if(document.querySelector("dialog:modal")||settings||quick||automation||ops||review||locked||device||tool||shelf)return
       if(e.key==="Escape"){showSearch(false);showSettings(false);active?.term.focus()}
-      if(!e.ctrlKey || !e.shiftKey)return
+      if(!e.ctrlKey || !e.shiftKey||e.isComposing||e.altKey||e.metaKey)return
+      const index=sessionIndex(e.code,active?tabs.indexOf(active):-1,tabs.length)
+      if(index>=0 && (active||home)){
+        e.preventDefault();e.stopPropagation()
+        select(tabs[index]);tabs[index].term.focus()
+        return
+      }
       const cmd=commands.find(c=>"Key"+desk[c]===e.code)
       if(!cmd||e.altKey||e.isComposing)return
       if(e.repeat){e.preventDefault();e.stopPropagation();return}
@@ -287,7 +296,7 @@ function App(){
     }else setTabs(move(tabs,tabs.indexOf(source),tabs.indexOf(target)))
   }
   return <main className={[desk.light?"light":"",desk.compact?"dense":"",dragging?"dragging":""].join(" ")} onDragOver={e=>e.preventDefault()} onDrop={drop}>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.6.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.7.0</small>
       <button title="Home" aria-label="Home" className={!active&&home?"on":""} onClick={dashboard}><House/><span>Home</span></button>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
       <button className="last quickButton" disabled={!prefs} title={"Quick open · Ctrl+Shift+"+desk.quick} aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ {desk.quick}</kbd></button>
@@ -309,7 +318,10 @@ function App(){
         </details><details open><summary>Local shells</summary>{shells.map(launcher)}</details>
         <details open><summary>Sessions · {tabs.length} / 8</summary>
         {!tabs.length&&<p className="emptySessions">No open sessions</p>}
-        {tabs.map(t=><button key={t.id} className={t===active?"on":""} title={t.endpoint} onClick={()=>select(t)}><i className={t.ended?"off":""}/>{t.title} {t.id}</button>)}
+        {sessionGroups(tabs).map(([name,items])=><details className="sessionGroup" open key={name}>
+          <summary>{name} · {items.length}</summary>
+          {items.map(t=><button key={t.id} aria-current={t===active} className={t===active?"on":""} title={t.endpoint} onClick={()=>{select(t);t.term.focus()}}><i className={t.ended?"off":""}/>{t.title} {t.id}<kbd className="last">{tabs.indexOf(t)+1}</kbd></button>)}
+        </details>)}
         </details>{prefs && <div tabIndex={0} aria-valuemin={180} aria-valuemax={360} aria-valuenow={prefs.width} aria-orientation="vertical" onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();save({...prefs,width:Math.max(180,Math.min(360,prefs.width+(e.key==="ArrowRight"?10:-10)))})}}} role="separator" aria-label="Resize sidebar" className="grip" onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))setPrefs({...prefs,width:Math.max(180,Math.min(360,Math.round(e.clientX)))})}}
           onPointerUp={()=>save(prefs)}/>}
@@ -320,7 +332,7 @@ function App(){
           return <div key={t.id} data-tab={t.id} draggable onDragStart={e=>{drag.current=t;mark(true);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("application/x-dendrihop-tab",String(t.id))}} onDragEnd={stopDrag}
           onKeyDown={e=>{if(e.altKey&&e.shiftKey&&["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();setTabs(move(tabs,index,index+(e.key==="ArrowRight"?1:-1)))}}}
           className={t===active?"selected":""}>
-          <button title={t.endpoint+" · Drag to reorder or split · Alt+Shift+Arrow to move"} onClick={()=>select(t)}><Icon/>{t.title} {t.id}</button>
+          <button aria-current={t===active} aria-keyshortcuts={"Control+Shift+"+(index+1)} title={t.endpoint+" · Drag to reorder or split · Alt+Shift+Arrow to move"} onClick={()=>select(t)}><Icon/>{t.title} {t.id}</button>
           <button title="Close session" aria-label={"Close "+t.title+" "+t.id} onClick={()=>close(t)}><X/></button></div>})}</div>
           <button title="New SSH connection" disabled={!prefs} onClick={()=>editor()}><Plus/></button>
           {active?.label?.startsWith("Serial · ")&&!active.ended&&<><button onClick={()=>serialControl(false)}>Signals</button><button onClick={()=>serialControl(true)}>Send break</button></>}
@@ -330,7 +342,7 @@ function App(){
           <button title={"Find · Ctrl+Shift+"+desk.find} onClick={()=>showSearch(!search)}><Search/></button></>}
         </nav>
         {error && <div role="alert">{error}<button aria-label="Dismiss error" onClick={()=>warn("")}><X/></button></div>}
-        {search && active && <div className="find"><input autoFocus placeholder="Find in terminal" value={query} onChange={e=>{find(e.target.value);noMatch(false)}} onKeyDown={e=>{if(e.key==="Enter")lookup(e.shiftKey)}}/>
+        {search && active && <div className="find"><input autoFocus aria-label="Find in terminal" placeholder="Find in terminal" value={query} onChange={e=>{find(e.target.value);noMatch(false)}} onKeyDown={e=>{if(e.key==="Enter")lookup(e.shiftKey)}}/>
           {missing && "No match"}<button title="Previous" onClick={()=>lookup(true)}><ChevronUp/></button>
           <button title="Next" onClick={()=>lookup()}><ChevronDown/></button>
           <button title="Close search" onClick={()=>{showSearch(false);active.term.focus()}}><X/></button></div>}

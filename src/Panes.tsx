@@ -31,17 +31,23 @@ function Mount({tab,prefs}:{tab:Tab,prefs:Prefs}){
   const stage=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     tab.mount(stage.current!,prefs,false)
+    let settle=0
     let dpi:MediaQueryList
     function onScale(){
       watch()
-      if(tab.host.isConnected)tab.fit.fit()
+      clearTimeout(settle)
+      settle=window.setTimeout(()=>{
+        if(!tab.host.isConnected||!tab.host.clientWidth||!tab.host.clientHeight)return
+        tab.fit.fit()
+        tab.term.refresh(0,tab.term.rows-1)
+      },120)
     }
     function watch(){
       dpi=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)")
       dpi.addEventListener("change",onScale,{once:true})
     }
     watch()
-    return ()=>{dpi.removeEventListener("change",onScale);tab.observer.disconnect();tab.host.remove()}
+    return ()=>{clearTimeout(settle);dpi.removeEventListener("change",onScale);tab.observer.disconnect();tab.host.remove()}
   },[tab])
   useEffect(()=>tab.apply(prefs),[tab,prefs.size,prefs.font,prefs.palette])
   return <div className="stage" ref={stage}/>

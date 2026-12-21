@@ -5,14 +5,14 @@ const pause=(ms:number)=>new Promise<void>(r=>setTimeout(r,ms))
 // Fixed local workload only. Never accept user commands or external targets.
 export async function exercise(prefs:Prefs){
  const area=document.createElement("div")
- area.style.cssText="position:fixed;inset:0;display:grid;grid-template-columns:repeat(2,50%);grid-template-rows:repeat(2,50%);background:#101618"
+ area.style.cssText="position:fixed;inset:0;display:grid;grid-template-columns:repeat(2,50%);grid-template-rows:repeat(4,25%);background:#101618"
  document.body.append(area)
  const tabs:Tab[]=[]
  let bytes=0,frames=0,batches=0,stage=60,failed=false,passed=false
  const delays:number[]=[]
  try{
   await invoke("memory_mode",{idle:false})
-  for(let i=0;i<4;i++){
+  for(let i=0;i<8;i++){
    const id=await invoke<number>("launch",{shell:"cmd",cols:60,rows:18})
    const tab=new Tab(id,"cmd",()=>{failed=true},()=>{failed=true},()=>{})
    const write=tab.term.write.bind(tab.term)

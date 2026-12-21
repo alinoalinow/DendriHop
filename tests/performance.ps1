@@ -1,4 +1,4 @@
-param([string]$Binary='release/1.6.0/DendriHop.exe',[ValidateRange(1,30)][int]$Samples=5)
+param([string]$Binary='release/1.7.0/DendriHop.exe',[ValidateRange(1,30)][int]$Samples=5)
 $ErrorActionPreference='Stop'
 $exe=(Resolve-Path $Binary).Path
 function Measure-DendriHopTree([int]$Root) {

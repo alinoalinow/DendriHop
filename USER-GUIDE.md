@@ -58,3 +58,13 @@ The sidebar shows saved SSH entries in pages of 60. Use Find connections or Show
 | Assistant denied | Review the destination, permissions and supplied credential. Normal terminal operations work without it. |
 
 See [settings](SETTINGS-REFERENCE.md), [device consoles](README.md#device-consoles), [transfer recovery](README.md#continuing-a-transfer) and [security](SECURITY.md).
+
+## Working with multiple terminals
+
+The sidebar groups sessions by SSH folder, SSH, Devices or Local. Expand a group to see the tab numbers. To regroup a session, select its tab, open Settings → Terminal and enter a session group. Use the same name on another session to group them together. Clear the field to return to automatic grouping. Custom names last for the current session and do not change saved profiles or workspace files.
+
+Press Ctrl+Shift+1 through 8 in a terminal or on Home to select a tab by its position. Ctrl+Shift+Page Up and Ctrl+Shift+Page Down wrap around the tab strip. Reordering tabs changes their numbers.
+
+In Settings → Terminal, enable screen reader mode for accessible terminal output or increase text contrast. Cursor shape, blinking and line height apply to local shells and device consoles. SSH sessions retain their own cursor and line height settings.
+
+To move the whole window, restore it from maximized or full-screen mode. Open Settings → Interface → Move window to next display. If Windows reports only one display, the window stays put. Use Windows snapping to fit a smaller monitor. Both panes refresh after the display scale changes.

@@ -189,6 +189,35 @@ fn workload_progress(
     }
 }
 #[tauri::command]
+fn next_display(window: tauri::Window) -> Result<(), String> {
+    let monitors = window.available_monitors().map_err(|e| e.to_string())?;
+    if monitors.len() < 2 {
+        return Err("Only one display is available.".into());
+    }
+    if window.is_maximized().map_err(|e| e.to_string())?
+        || window.is_fullscreen().map_err(|e| e.to_string())?
+    {
+        return Err("Restore the window before moving to another display.".into());
+    }
+    let current = window.current_monitor().map_err(|e| e.to_string())?;
+    let index = current
+        .and_then(|m| {
+            monitors
+                .iter()
+                .position(|item| item.position() == m.position())
+        })
+        .map_or(0, |i| (i + 1) % monitors.len());
+    let area = monitors[index].work_area();
+    let size = window.outer_size().map_err(|e| e.to_string())?;
+    let offset = |space: u32, used: u32| (space.saturating_sub(used) / 2) as i32;
+    window
+        .set_position(tauri::PhysicalPosition::new(
+            area.position.x + offset(area.size.width, size.width),
+            area.position.y + offset(area.size.height, size.height),
+        ))
+        .map_err(|e| e.to_string())
+}
+#[tauri::command]
 fn ui_ready(window: tauri::Window) {
     if std::env::args().nth(1).as_deref() == Some("--benchmark") {
         let _ = window.set_title("DendriHop benchmark ready");
@@ -300,6 +329,7 @@ fn main() {
             journal::journal,
             assistant::ask,
             assistant::cancel_assistant,
+            next_display,
             ui_ready,
             workload_progress,
             memory_mode,
