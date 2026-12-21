@@ -1,3 +1,4 @@
+import {likelySecret} from "./security"
 import {useEffect,useRef,useState} from "react"
 import {invoke} from "@tauri-apps/api/core"
 import {Workflow,X,ArrowUp,Trash2} from "lucide-react"
@@ -84,6 +85,7 @@ export default function Automation({tabs,close,journal,scripts,history,recordCop
   save({...book,plans:[plan,...book.plans.filter(p=>p.name!==plan.name)]})
  }
  function saveSnippet(){
+   if(likelySecret(title)||likelySecret(body))throw Error("Remove possible credentials before saving a script.")
    renderSnippet(body,"sample")
    if(!title.trim())throw Error("Enter a name")
    if(book.snippets.some(s=>s.name===title)&&!confirm("Replace saved snippet?"))return
@@ -152,7 +154,7 @@ export default function Automation({tabs,close,journal,scripts,history,recordCop
  <button disabled={!writable||!book.snippets.some(s=>s.name===title)} onClick={()=>attempt(()=>{if(confirm("Delete saved script?"))save({...book,snippets:book.snippets.filter(s=>s.name!==title)})})}>Delete</button></div>
  <textarea placeholder="Command or script" value={body} maxLength={4096} onChange={e=>write(e.target.value)}/>
  <div className="oprow"><input placeholder="Parameter value" value={variable} onChange={e=>bind(e.target.value)}/>
- <button className="oprun" onClick={()=>attempt(()=>{const value=renderSnippet(body,variable);void navigator.clipboard.writeText(value).then(()=>{if(!body.includes("{{value}}"))recordCopy(value)}).catch(()=>warn("Clipboard unavailable"))})}>Copy script</button></div>
+ <button className="oprun" onClick={()=>attempt(()=>{const value=renderSnippet(body,variable);if(likelySecret(value))throw Error("Remove possible credentials before copying a script.");void navigator.clipboard.writeText(value).then(()=>{if(!body.includes("{{value}}"))recordCopy(value)}).catch(()=>warn("Clipboard unavailable"))})}>Copy script</button></div>
  <details><summary>Copied commands · {history.length}</summary>
  <p>In memory only. Parameterized scripts and terminal keystrokes are excluded. Selecting a command fills the editor.</p>
  <button onClick={clear}>Clear history</button>

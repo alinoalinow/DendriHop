@@ -237,6 +237,9 @@ pub(crate) fn dpapi(input: &[u8], binding: &str, seal: bool) -> Outcome<Zeroizin
 pub fn init(db: &mut Connection, vault: &str) -> rusqlite::Result<()> {
     db.busy_timeout(std::time::Duration::from_secs(3))?;
     db.execute("ATTACH DATABASE ? AS vault", [vault])?;
+    db.execute_batch(
+        "PRAGMA main.secure_delete=ON; PRAGMA vault.secure_delete=ON; PRAGMA trusted_schema=OFF;",
+    )?;
     let tx = db.transaction()?;
     tx.execute_batch("CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS vault.secrets(id INTEGER PRIMARY KEY, encrypted BLOB NOT NULL);
@@ -432,4 +435,20 @@ pub fn forget_host(db: Db, host: String, port: u16, fingerprint: String) -> Outc
     }
     tx.execute("DELETE FROM vault.secrets WHERE id IN (SELECT id FROM profiles WHERE json_extract(data,'$.host')=? COLLATE NOCASE AND json_extract(data,'$.port')=?)",params![host,port]).map_err(db_error)?;
     tx.commit().map_err(db_error)
+}
+
+#[test]
+fn storage_privacy_defaults() {
+    let mut db = Connection::open_in_memory().unwrap();
+    init(&mut db, ":memory:").unwrap();
+    for (sql, expected) in [
+        ("PRAGMA main.secure_delete", 1),
+        ("PRAGMA vault.secure_delete", 1),
+        ("PRAGMA trusted_schema", 0),
+    ] {
+        assert_eq!(
+            db.query_row(sql, [], |row| row.get::<_, i32>(0)).unwrap(),
+            expected
+        );
+    }
 }

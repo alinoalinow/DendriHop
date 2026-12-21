@@ -40,8 +40,13 @@ export function Customize({desk,update,prefs,save,active,refresh,close}:{desk:De
  useEffect(()=>{ref.current?.showModal()},[])
  return <dialog className="custom" aria-label="Settings" ref={ref} onCancel={close}>
  <div className="line"><strong>Settings</strong><button className="last" aria-label="Close settings" onClick={close}><X/></button></div>
- <div className="line">{["Interface","Terminal","Shortcuts"].map(p=><button key={p} aria-pressed={p===page} onClick={()=>show(p)}>{p}</button>)}</div>
- {page==="Interface"?<>
+ <div className="line">{["Interface","Terminal","Shortcuts","Privacy"].map(p=><button key={p} aria-pressed={p===page} onClick={()=>show(p)}>{p}</button>)}</div>
+ {page==="Privacy"?<>
+ <label className="check"><input type="checkbox" checked={desk.reviewPaste} onChange={e=>update({...desk,reviewPaste:e.target.checked})}/>Review every terminal paste</label>
+ <p>Control characters and hidden formatting always require review. The terminal receives the original text if you approve.</p>
+ <label className="check"><input type="checkbox" checked={desk.copyHistory} onChange={e=>update({...desk,copyHistory:e.target.checked})}/>Keep copied scripts in memory</label>
+ <p>Turning this off clears this window’s history. It does not clear the Windows clipboard or saved scripts. Saved scripts are plain text.</p>
+ </>:page==="Interface"?<>
  <label>Interface theme<select value={desk.light?"Light":"Dark"} onChange={e=>update({...desk,light:e.target.value==="Light"})}><option>Dark</option><option>Light</option></select></label>
  {([["compact","Compact explorer"],["showSaved","Show saved connections on Home"],["showTools","Show tools on Home"],["startSSH","Open SSH editor at startup"]] as const).map(([k,l])=><label key={k} className="check"><input type="checkbox" checked={desk[k]} onChange={()=>update({...desk,[k]:!desk[k]})}/>{l}</label>)}
  </>:page==="Terminal"?<>

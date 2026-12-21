@@ -37,3 +37,9 @@ test("explicit command history deduplicates and keeps only 20 most recent entrie
  assert.equal(new Set(h).size,20)
  assert.ok(!h.includes("9"))
 })
+test("privacy choices require boolean values and old workspaces default to no history",()=>{
+ assert.equal(decodeDesk("{}").copyHistory,false)
+ assert.equal(decodeDesk('{"copyHistory":"true"}').copyHistory,false)
+ assert.equal(decodeDesk('{"reviewPaste":true}').reviewPaste,true)
+ assert.equal(decodeDesk('{"copyHistory":true}').copyHistory,true)
+})

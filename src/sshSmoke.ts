@@ -212,6 +212,13 @@ export async function runSshTest(area:HTMLElement,prefs:Prefs,[port,path]:[numbe
   const item=await waitFor("aside .profile")
   item.click()
   await waitFor("input[placeholder^='Stored securely']")
+  const reuse=await waitFor(".sheet input[type=checkbox]")
+  reuse.click()
+  await waitFor(".sheet input[type=password][placeholder='']")
+  ;(await waitFor(".actions .primary")).click()
+  if(!(await waitFor(".sheet [role=alert]")).textContent?.includes("Enter a password"))throw Error("Saved credential opt-out failed")
+  reuse.click()
+  await waitFor("input[placeholder^='Stored securely']")
   const [record]=await invoke<Saved[]>("profiles")
   if(!record.stored || !record.profile.compression || record.profile.ip!=="v4" || JSON.stringify(record).includes("fixture-only"))throw Error("Profile failed")
   const p=record.profile

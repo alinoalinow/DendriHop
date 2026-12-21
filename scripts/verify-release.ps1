@@ -1,6 +1,15 @@
 param([switch]$RequireSignature)
 $ErrorActionPreference='Stop'
 Push-Location (Split-Path $PSScriptRoot)
+function Test-ArchiveNames($archive, $prefix) {
+    $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach($entry in $archive.Entries){
+        $name=$entry.FullName
+        if(!$name.StartsWith($prefix,[StringComparison]::Ordinal) -or
+           $name -match '(^/|//|\\|:|[\x00-\x1f]|[. ](/|$))' -or
+           !$seen.Add($name.TrimEnd('/'))){throw "Unsafe or duplicate entry $name"}
+    }
+}
 try {
     $version=(Get-Content src-tauri/tauri.conf.json -Raw|ConvertFrom-Json).version
     $dir="release/$version"
@@ -24,21 +33,27 @@ try {
     if($exe.VersionInfo.ProductVersion -ne $version){throw 'Version mismatch'}
     $archive=[IO.Compression.ZipFile]::OpenRead((Resolve-Path "$dir/$($expected[3])"))
     try{
-        foreach($required in "LICENSE","THIRD-PARTY-LICENSES.txt","THIRD-PARTY-NOTICES.md","RELEASE-NOTES.md","SECURITY.md"){
+        Test-ArchiveNames $archive ""
+        foreach($required in "SBOM.json","SECURITY-REVIEW-1.6.0.md","LICENSE","THIRD-PARTY-LICENSES.txt","THIRD-PARTY-NOTICES.md","RELEASE-NOTES.md","SECURITY.md"){
             if(!$archive.GetEntry($required)){throw "Portable distribution missing $required"}
         }
+        $inventory=$archive.GetEntry("SBOM.json").Open()
+        try{
+            if((Get-FileHash -InputStream $inventory).Hash -ne (Get-FileHash "$dir/SBOM.json").Hash){throw 'Wrong portable inventory'}
+        }finally{$inventory.Dispose()}
         $stream=$archive.GetEntry('DendriHop.exe').Open()
         try{
             if((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash $exe.FullName).Hash){throw 'Wrong portable EXE'}
         }finally{$stream.Dispose()}
         foreach($file in $archive.Entries){
-            if($file.FullName -notmatch '^(LICENSE|dashboard\.png|connection-editor\.png|DendriHop\.exe|THIRD-PARTY-LICENSES\.txt|[A-Z0-9.-]+\.md)$'){throw "Unexpected portable file $($file.FullName)"}
+            if($file.FullName -notmatch '^(LICENSE|SBOM\.json|dashboard\.png|connection-editor\.png|DendriHop\.exe|THIRD-PARTY-LICENSES\.txt|[A-Z0-9.-]+\.md)$'){throw "Unexpected portable file $($file.FullName)"}
         }
     }finally{$archive.Dispose()}
     $source=[IO.Compression.ZipFile]::OpenRead((Resolve-Path "$dir/$($expected[2])"))
     try{
+        Test-ArchiveNames $source "DendriHop-$version/"
         foreach($file in $source.Entries){
-            if($file.FullName -match '(^|/)(\.\.|target|release|node_modules|\.env[^/]*|\.git|\.test-deps)(/|$)|\.(key|pem|pfx|db|log|exe|msi|ppk|sqlite)$'){throw "Unexpected source entry $($file.FullName)"}
+            if($file.FullName -match '(^|/)(\.\.|target|release|node_modules|\.env[^/]*|\.git|\.test-deps)(/|$)|\.(key|pem|pfx|p12|kdbx|log|exe|msi|ppk|(?:db|sqlite3?)(?:-wal|-shm|-journal)?)$'){throw "Unexpected source entry $($file.FullName)"}
         }
         foreach($item in 'LICENSE','src-tauri/src/main.rs','src/main.tsx','package-lock.json','src-tauri/Cargo.lock'){
             if(!$source.GetEntry("DendriHop-$version/$item")){throw "Source missing $item"}

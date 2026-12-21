@@ -171,7 +171,10 @@ function App(){
   useEffect(()=>{if(prefs)requestAnimationFrame(()=>requestAnimationFrame(()=>void invoke("ui_ready")))},[!!prefs])
   useEffect(()=>{inspect(false);noMatch(false);document.querySelector(".tabs .selected")?.scrollIntoView({block:"nearest",inline:"nearest"})},[active])
   useEffect(()=>{if(review)dialog.current?.showModal()},[review])
+  const latest=useRef(desk)
+  latest.current=desk
   function update(d:typeof desk){
+    if(!d.copyHistory)record([])
     setDesk(d)
     if(!isolated.current)try{localStorage.setItem("desk.1",JSON.stringify(d))}catch{warn("Could not save interface preferences.")}
   }
@@ -184,6 +187,7 @@ function App(){
     try{
       const {Tab}=await import("./terminal")
       tab=new Tab(id,shell,warn,(tab,text)=>setReview({tab,text}),refresh,remote,label)
+      tab.reviewAll=()=>latest.current.reviewPaste
     }catch(e){
       await invoke("finish",{id}).catch(()=>{})
       throw Error("Could not open terminal. "+String(e))
@@ -283,7 +287,7 @@ function App(){
     }else setTabs(move(tabs,tabs.indexOf(source),tabs.indexOf(target)))
   }
   return <main className={[desk.light?"light":"",desk.compact?"dense":"",dragging?"dragging":""].join(" ")} onDragOver={e=>e.preventDefault()} onDrop={drop}>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.5.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.6.0</small>
       <button title="Home" aria-label="Home" className={!active&&home?"on":""} onClick={dashboard}><House/><span>Home</span></button>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
       <button className="last quickButton" disabled={!prefs} title={"Quick open · Ctrl+Shift+"+desk.quick} aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ {desk.quick}</kbd></button>
@@ -346,7 +350,7 @@ function App(){
     {settings&&prefs&&<Customize active={active} refresh={refresh} prefs={prefs} save={save} desk={desk} update={update} close={()=>showSettings(false)}/>}
     {shelf&&<Shelf layouts={library.layouts} close={()=>openShelf(false)} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
     {prefs && device && <Suspense fallback={null}><Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);void add(id,"console",undefined,label,ref).catch(e=>warn(String(e)))}}/></Suspense>}
-    {automation&&<Suspense fallback={null}><Automation journal={journal} scripts={scripts} history={history} recordCopy={text=>record(h=>remember(h,text))} clear={()=>record([])} tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>{setAutomation(false);script(false);openJournal(false)}}/></Suspense>}
+    {automation&&<Suspense fallback={null}><Automation journal={journal} scripts={scripts} history={history} recordCopy={text=>latest.current.copyHistory&&record(h=>remember(h,text))} clear={()=>record([])} tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>{setAutomation(false);script(false);openJournal(false)}}/></Suspense>}
     {quick&&<QuickOpen close={()=>setQuick(false)} items={[
       {label:"Home",kind:"Action",open:dashboard},
       {label:"Scripts and snippets",kind:"Action",open:snippets},

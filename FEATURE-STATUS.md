@@ -1,4 +1,4 @@
-# 1.5.0 private candidate
+# 1.6.0 private candidate
 
 | Scope | Verification and limits |
 |---|---|

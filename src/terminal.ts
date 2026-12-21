@@ -23,6 +23,7 @@ export class Tab {
   deviceId?:string
   palette?:Prefs["palette"]
   symbol="Terminal"
+  reviewAll=()=>false
   ended = false
   timer = 0
   idle = 0
@@ -56,7 +57,7 @@ export class Tab {
       event.preventDefault()
       event.stopImmediatePropagation()
       const text=event.clipboardData?.getData("text/plain")??""
-      switch(pastePolicy(text)){
+      switch(pastePolicy(text,this.reviewAll())){
         case "oversize":error("Paste exceeds 64 KiB.");break
         case "review":review(this,text);break
         case "direct":this.term.paste(text)

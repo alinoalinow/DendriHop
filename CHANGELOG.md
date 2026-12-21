@@ -1,5 +1,11 @@
 # Changes
 
+## 1.6.0 · Private evaluation
+
+- Honor saved credential opt-out immediately and clear typed credentials on connection errors.
+- Add paste review, masked credential previews and optional script copy history.
+- Enable SQLite secure deletion and include the dependency inventory and review guide in portable builds.
+
 ## 1.5.0 · Private evaluation
 
 - Summarize workflow outcomes and select failed targets for another reviewed run.

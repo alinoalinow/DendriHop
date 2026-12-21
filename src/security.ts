@@ -1,8 +1,19 @@
-export function pastePolicy(text:string){
-  if (new TextEncoder().encode(text).length > 65536) return "oversize"
-  return /[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(text) ? "review" : "direct"
+const hidden=/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u
+
+export function likelySecret(text:string){
+  return /-----BEGIN [\w ]*PRIVATE KEY-----|\bBearer\s+\S+|\b(?:password|passwd|token|api[_-]?key|secret|access_token|client_secret)["']?\s*[:=]\s*\S|:\/\/[^/\s:@]+:[^/\s@]+@|\b(?:gh[pousr]_|github_pat_|sk-)[\w-]{16,}/i.test(text)
 }
+
+export function pastePolicy(text:string,reviewAll=false){
+  if (new TextEncoder().encode(text).length > 65536) return "oversize"
+  return reviewAll || hidden.test(text) || likelySecret(text) ? "review" : "direct"
+}
+
 export function displayPaste(text:string){
-  return text.replace(/[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,
-    char=>char==="\n"?"↵\n":"\\u"+char.charCodeAt(0).toString(16).padStart(4,"0"))
+  if(likelySecret(text))return "Possible credential detected. Preview hidden. Approving sends the entire original paste."
+  return text.replace(new RegExp(hidden.source,"gu"),char=>{
+    if(char==="\n")return "↵\n"
+    const hex=char.codePointAt(0)!.toString(16)
+    return hex.length>4?"\\u{"+hex+"}":"\\u"+hex.padStart(4,"0")
+  })
 }

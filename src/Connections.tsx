@@ -39,13 +39,13 @@ export function Connections({list,saved,lock,refresh,close,opened}:Props){
   const token=useRef(0)
   const cancelled=useRef(false)
   const bound=base?.profile
-  const stored=!p.auth && !!base?.stored && p.id===bound?.id && p.host===bound?.host && p.port===bound?.port &&
+  const stored=remember && !p.auth && !!base?.stored && p.id===bound?.id && p.host===bound?.host && p.port===bound?.port &&
     p.user===bound?.user && p.keyPath===bound?.keyPath && p.pin===bound?.pin
   useEffect(()=>{invoke<string[][]>("algorithms").then(options).catch(e=>warn(String(e)))},[])
   function loadKeys(){return invoke<Host[]>("host_keys").then(keys).catch(e=>warn(String(e)))}
   useEffect(()=>{if(page==="Host keys")void loadKeys()},[page])
   function change(part:Partial<Profile>){
-    if("host" in part || "port" in part || "user" in part || "keyPath" in part)password("")
+    if(["id","host","port","user","keyPath","pin","route","jump","proxyHost","proxyPort"].some(k=>k in part))password("")
     set({...p,...part})
     message("")
     warn("")
@@ -104,7 +104,7 @@ export function Connections({list,saved,lock,refresh,close,opened}:Props){
         if(result.status==="Connected")await invoke("finish",{id:result.id})
       }else if(result.status==="Verify")verify(result.fingerprint)
       else{password("");opened(result,p)}
-    }catch(e){if(!cancelled.current)warn(String(e))}
+    }catch(e){password("");if(!cancelled.current)warn(String(e))}
     finally{busy(false);lock(false)}
   }
   function field(key:keyof Profile,title:string,placeholder="",min?:number,max?:number){
@@ -144,7 +144,8 @@ export function Connections({list,saved,lock,refresh,close,opened}:Props){
           {["agent","pageant"].includes(p.auth)&&field("agentPin","Agent identity fingerprint (optional)","SHA256:…")}
           {!p.auth && <><label>{keyMode?"Passphrase (optional)":"Password"}<input type="password" autoComplete="new-password" value={secret}
             placeholder={stored?"Stored securely · type to replace":""} onChange={e=>password(e.target.value)}/></label>
-          <label className="check"><input type="checkbox" checked={remember} onChange={e=>store(e.target.checked)}/>Remember credential with Windows protection</label></>}
+          <label className="check"><input type="checkbox" checked={remember} onChange={e=>store(e.target.checked)}/>Remember credential with Windows protection</label>
+          {base?.stored&&!remember&&<p>Saved login disabled. Save this profile to remove its stored credential.</p>}</>}
           <div className="profileDivider">Save as a profile <small>Optional</small></div><div className="row">{field("name","Saved name","Required to save")}{field("folder","Folder","Optional")}</div>
           {toggle("favorite","Favorite")}
         </>}

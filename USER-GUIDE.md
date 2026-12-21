@@ -15,7 +15,11 @@ Drag a tab onto another tab to reorder. With a tab button focused, Alt+Shift+Lef
 
 Files stays attached to the numbered SSH session shown in its heading even while switching tabs. Close the panel before closing that session. On compact displays the panel temporarily hides the explorer. Use Home or Quick Open to switch sessions.
 
-Snippets opens the script library. Copied commands holds up to 20 distinct non-parameterized script copies in memory until cleared or the window closes. Choosing a history item replaces the editor text without executing it. Saved scripts use plain text. Keep secrets out of scripts, history and the clipboard.
+Choose Customize → Privacy → Review every terminal paste to confirm even simple text in open and new tabs. The 64 KiB limit still applies. If a preview is hidden, cancel and inspect the clipboard at its source. Approval sends the full original text.
+
+To stop using a saved SSH credential, uncheck Remember credential in the connection editor. Save the same profile to remove the stored copy. Closing without saving leaves the stored copy available next time.
+
+Snippets opens the script library. Under Customize → Privacy, enable “Keep copied scripts in memory” to turn on history. It starts off. With history enabled, Copied commands holds up to 20 distinct non-parameterized script copies in memory until cleared, disabled or the window closes. Choosing a history item replaces the editor text without executing it. Saved scripts use plain text. Keep secrets out of scripts, history and the clipboard.
 
 ## Troubleshooting journal
 
