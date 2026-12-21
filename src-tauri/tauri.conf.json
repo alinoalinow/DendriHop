@@ -1,6 +1,6 @@
 {
   "productName": "DendriHop",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "identifier": "app.dendrihop.desktop",
   "build": {"frontendDist":"../dist"},
   "app": {

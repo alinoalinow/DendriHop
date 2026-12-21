@@ -52,11 +52,13 @@ export async function runSmokeTest(prefs:Prefs,phase:string|null){
     stage=30
     if(tabs[0].search.findNext("191814"))throw Error("Cross-session output")
     for(const tab of tabs){
-      tab.dispose()
+      stage=31
+      await tab.dispose()
       const closed=await invoke("output",{id:tab.id}).then(()=>false,()=>true)
       if(!closed)throw Error("Closed session still accessible")
     }
     tabs.length=0
+    stage=32
     if(failure)throw Error(failure)
     stage=40
     const fixture=await invoke<[number,string]|null>("ssh_fixture")

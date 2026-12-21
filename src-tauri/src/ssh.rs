@@ -95,6 +95,7 @@ struct Jump {
 }
 pub mod files;
 pub mod fixture;
+pub mod monitor;
 pub mod tunnels;
 type Handle = Arc<client::Handle<Verify>>;
 #[derive(Clone)]

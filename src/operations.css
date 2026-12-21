@@ -1,0 +1,21 @@
+.ops{width:min(980px,95vw);height:min(720px,92vh);color:#e1ebee;overflow:auto}
+.ops .oprow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:none;margin:0 0 12px;padding:0}
+.ops .opnav{border-bottom:1px solid #425159;padding-bottom:10px}
+.ops button{margin:0;align-items:center}
+.ops .last{margin-left:auto}
+.ops .opnav button{background:transparent}
+.ops .opnav .selected,.ops .opnav button:hover{background:#0d1418;color:var(--mint)}
+.ops .oprun{background:var(--mint);color:#102520;font-weight:600;padding-inline:22px}
+.ops input,.ops select,.ops textarea,.ops pre,.opcard,.opempty{background:#10171b;border:1px solid #35444b;border-radius:6px;color:inherit}
+.ops textarea{width:100%;height:100px;padding:12px}
+.ops pre{padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;max-height:46vh;overflow:auto}
+.opempty{text-align:center;padding:80px 12px;color:#a7bac3}
+.opempty svg{color:var(--mint);width:38px;height:38px}
+.opmetrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;color:var(--mint)}
+.opmetrics>div{background:#1b2429;padding:12px;border-radius:6px}
+.opmetrics svg{display:block;width:100%;margin-top:8px}
+.opcard{padding:16px;margin-bottom:12px}
+.ops .alarm{color:#ffac81}
+.ops summary{cursor:pointer;padding:9px 0}
+.ops input[type=number]{width:90px}
+

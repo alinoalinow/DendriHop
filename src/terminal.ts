@@ -53,10 +53,10 @@ export class Tab {
     this.host.addEventListener("drop",e=>e.preventDefault(),true)
     this.host.addEventListener("contextmenu",e=>e.preventDefault())
     this.term.onData(data=>{
-      if(!this.ended) void invoke("input",{id,data}).catch(e=>error(String(e)))
+      if(!this.ended) void invoke("input",{id,data}).catch(e=>{if(!this.ended)error(String(e))})
     })
     this.term.onResize(({cols,rows})=>{
-      if(!this.ended) void invoke("resize",{id,cols,rows}).catch(e=>error(String(e)))
+      if(!this.ended) void invoke("resize",{id,cols,rows}).catch(e=>{if(!this.ended)error(String(e))})
       refresh()
     })
     this.term.attachCustomKeyEventHandler(event=>{
@@ -108,12 +108,13 @@ export class Tab {
     if(this.ended)return
     this.ended=true
     clearTimeout(this.timer)
-    void invoke("finish",{id:this.id}).catch(e=>this.error(String(e)))
+    return invoke<void>("finish",{id:this.id}).catch(e=>this.error(String(e)))
   }
   dispose(){
-    this.end()
+    const closed=this.end()
     this.observer.disconnect()
     this.host.remove()
     this.term.dispose()
+    return closed
   }
 }

@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from "react"
+import {Operations} from "./Operations"
 import {Device,Workspace,Launch} from "./Tools"
 import {runSmokeTest} from "./smoke"
 import {createRoot} from "react-dom/client"
@@ -29,6 +30,7 @@ function App(){
   const [list,setList]=useState<Saved[]>([])
   const [editing,edit]=useState<Saved>()
   const [revision,reset]=useState(0)
+  const [ops,setOps]=useState(false)
   const [locked,lock]=useState(false)
   const [details,inspect]=useState(false)
   const reload=()=>invoke<Saved[]>("profiles").then(setList)
@@ -179,7 +181,7 @@ function App(){
   }
   useEffect(()=>{
     function key(e:KeyboardEvent){
-      if(review||locked||device||tool||shelf)return
+      if(document.querySelector("dialog[open]")||review||locked||device||tool||shelf)return
       if(e.key==="Escape"){showSearch(false);showSettings(false);active?.term.focus()}
       if(!e.ctrlKey || !e.shiftKey)return
       if(e.code==="KeyT"){
@@ -203,9 +205,10 @@ function App(){
   const launcher=(shell:Shell)=><button key={shell} disabled={!prefs} onClick={()=>launch(shell)}>
     {shell==="cmd"?<SquareTerminal/>:<Terminal/>}{names[shell]}<Plus className="last"/></button>
   return <main>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>0.7.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>0.8.0</small>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
-      <button className="last" disabled={!prefs} onClick={()=>openShelf(true)} title="Workspaces"><LayoutGrid/>Workspaces</button>
+      <button className="last" disabled={!prefs} onClick={()=>setOps(true)}>Operations</button>
+      <button disabled={!prefs} onClick={()=>openShelf(true)} title="Workspaces"><LayoutGrid/>Workspaces</button>
       <button title="Toggle sidebar" onClick={()=>showSidebar(!sidebar)}><PanelLeft/></button>
       <button title="Appearance" onClick={()=>showSettings(!settings)}><Settings2/></button>
     </header>
@@ -258,6 +261,7 @@ function App(){
     <footer><i className={active?.ended?"off":""}/>{active?(active.ended?"Exited · ":"")+active.endpoint:"Ready"}<span className="last">{active && active.term.cols+" × "+active.term.rows}</span>{active?.remote?"SSH-2":active?.label?"Unencrypted":"Windows"}</footer>
     {shelf&&<Shelf layouts={library.layouts} close={()=>openShelf(false)} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
     {prefs && device && <Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);add(id,"console",undefined,label,ref)}}/>}
+    {ops&&<Operations tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setOps(false)} terminal={(id,label)=>{setOps(false);add(id,"console",undefined,label)}}/>}
     {tool && active && <Workspace id={active.id} title={tool} endpoint={active.endpoint} close={()=>openTool(undefined)}/>}
     {review && <dialog ref={dialog} onCancel={()=>setReview(undefined)}><h3>Review paste into {review.tab.endpoint} {review.tab.id}</h3>
       <p>Line breaks can execute commands. Control characters are shown escaped.</p>

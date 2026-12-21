@@ -133,6 +133,7 @@ export async function runSshTest(area:HTMLElement,prefs:Prefs,[port,path]:[numbe
       await new Promise(resolve=>setTimeout(resolve,50))
     }
     if(failed||!tab.search.findNext("fixture-response")||tab.term.options.scrollback!==1000)throw Error("Remote terminal failed")
+    if(!(await invoke<string>("sample",{id:session.id})).includes("host=fixture"))throw Error("SSH monitoring")
     await invoke("exercise_tools",{id:session.id})
     const listing=await invoke<{entries:string[][]}>("directory",{id:session.id,path:"/",action:"list",name:"",newName:""})
     if(listing.entries[0]?.[0]!=="test.txt")throw Error("SFTP listing")

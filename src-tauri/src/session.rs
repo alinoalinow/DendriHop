@@ -43,7 +43,7 @@ fn shell_command(shell: &str) -> Outcome<CommandBuilder> {
 }
 
 // One Windows job per tab. Closing the last handle terminates descendants.
-struct Job(isize);
+pub(crate) struct Job(isize);
 impl Drop for Job {
     fn drop(&mut self) {
         unsafe {
@@ -51,7 +51,7 @@ impl Drop for Job {
         }
     }
 }
-fn attach(pid: u32) -> Outcome<Job> {
+pub(crate) fn attach(pid: u32) -> Outcome<Job> {
     unsafe {
         let raw = CreateJobObjectW(std::ptr::null(), std::ptr::null());
         if raw.is_null() {
@@ -96,7 +96,9 @@ impl Drop for Session {
 }
 impl Session {
     pub fn open(shell: &str, size: PtySize) -> Outcome<Self> {
-        let command = shell_command(shell)?;
+        Self::command(shell_command(shell)?, size)
+    }
+    pub fn command(command: CommandBuilder, size: PtySize) -> Outcome<Self> {
         let pair = native_pty_system()
             .openpty(size)
             .map_err(|e| e.to_string())?;

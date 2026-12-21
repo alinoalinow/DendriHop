@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 mod console;
 mod gns3;
+mod ops;
 mod profiles;
 mod putty;
 mod session;
@@ -152,7 +153,7 @@ fn ssh_fixture() -> Option<(u16, String)> {
     Some((port, path.to_str()?.to_owned()))
 }
 #[tauri::command]
-fn smoke_complete(app: tauri::AppHandle, passed: bool,stage:u8) {
+fn smoke_complete(app: tauri::AppHandle, passed: bool, stage: u8) {
     if smoke_mode() {
         app.exit(if passed { 0 } else { stage.max(1).into() })
     }
@@ -225,6 +226,11 @@ fn main() {
             appearance,
             smoke_mode,
             ssh_fixture,
+            ssh::monitor::sample,
+            ops::operate,
+            ops::save_report,
+            ops::cancel_operation,
+            ops::tool_terminal,
             smoke_complete
         ])
         .run(tauri::generate_context!())
