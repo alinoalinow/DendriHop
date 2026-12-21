@@ -38,7 +38,7 @@ function unpack(text:string){
  return data
 }
 function Monitor({tabs}:{tabs:Tab[]}){
- const [pause,setPause]=useState(false),[seconds,interval]=useState(10),[limit,threshold]=useState(85)
+ const [pause,setPause]=useState(true),[seconds,interval]=useState(10),[limit,threshold]=useState(85)
  const [history,set]=useState<Record<number,Point[]>>({})
  const ids=tabs.map(t=>t.id).join(",")
  useEffect(()=>{
@@ -59,7 +59,7 @@ function Monitor({tabs}:{tabs:Tab[]}){
  },[ids,pause,seconds])
  return <>
  <div className="oprow">
- <button onClick={()=>setPause(!pause)}>{pause?"Resume":"Pause"}</button>
+ <button onClick={()=>setPause(!pause)}>{pause?"Start monitoring":"Pause"}</button>
  <label>Refresh <select value={seconds} onChange={e=>interval(+e.target.value)}>{[5,10,30,60].map(s=><option key={s} value={s}>{s}s</option>)}</select></label>
  <label>Alert at <input type="number" min={1} max={100} value={limit} onChange={e=>threshold(Math.min(100,Math.max(1,+e.target.value)))}/>%</label>
  <button className="last" onClick={()=>exportText(JSON.stringify(history,null,2))}><Download/>Export history</button>
@@ -68,7 +68,7 @@ function Monitor({tabs}:{tabs:Tab[]}){
  {tabs.map(t=>{
    const points=history[t.id]||[],p=points.at(-1),d=p?.data||{}
    return <div key={t.id} className="opcard"><strong>{t.endpoint}</strong> <small>{p&&new Date(p.time).toLocaleTimeString()} · {points.length} samples</small>
-   {!p?<p>Sampling…</p>:p.error?<p className="alarm">{p.error}</p>:<>
+   {!p?<p>{pause?"Ready to sample":"Sampling…"}</p>:p.error?<p className="alarm">{p.error}</p>:<>
    <p>{["host","os","kernel","uptime","load","network"].map(k=>k+" "+(d[k]||"unavailable (no output)")).join("  ·  ")}</p>
    <div className="opmetrics">{["cpu","ram","swap","disk"].map(k=>{
      const n=Number(d[k])
@@ -87,17 +87,25 @@ export function Operations({tabs,close,terminal}:{tabs:Tab[],close:()=>void,term
  const [target,input]=useState(""),[port,setPort]=useState(443),[context,setContext]=useState(""),[namespace,setNamespace]=useState("default")
  const [result,display]=useState(""),[busy,setBusy]=useState(false),[watch,setWatch]=useState(false),[failed,fail]=useState(false)
  const baseline=useRef({key:"",text:""})
- const [diff,compare]=useState("")
+ const [diff,compare]=useState(""),[model,setModel]=useState(""),[note,annotate]=useState("")
+ async function explain(){
+   const latest=result.split("\n\n")[0].split("\n").slice(1).join("\n")
+   const status=/timed out|timeout/i.test(latest)?"timeout":/refused/i.test(latest)?"connection refused":/certificate|schannel/i.test(latest)?"certificate error":/could not resolve|non-existent domain/i.test(latest)?"name resolution failed":/HTTP\/\S+ 4\d\d/.test(latest)?"HTTP client error":/HTTP\/\S+ 5\d\d/.test(latest)?"HTTP server error":/[1-9]\d*% loss/.test(latest)?"packet loss":failed?"tool failed":"tool completed"
+   setBusy(true)
+   try{annotate(await invoke<string>("operate",{request:{action:"Explain",target:action,context:status,namespace:model,port:1}}))}
+   catch(e){annotate(String(e))}
+   finally{setBusy(false)}
+ }
  useEffect(()=>{ref.current?.showModal()},[])
  function select(a:string){
-   choose(a);setPort(ports[a]||443);display("");fail(false);compare("")
+   annotate("");choose(a);setPort(ports[a]||443);display("");fail(false);compare("")
  }
  const network=page==="Toolbox"&&!["Interfaces","Routes"].includes(action)
  const need=network||values.includes(action)
  const kube=page==="Kubernetes"&&action!=="Contexts"
  const frozen=busy||watch
  async function run(repeat=false){
-   setBusy(true);fail(false);compare("")
+   annotate("");setBusy(true);fail(false);compare("")
    const request={action,target:need?target:"",context,namespace,port}
    const stamp=new Date().toLocaleTimeString()+"  "+action+"  "+(network?target+(ports[action]?" · "+port:""):"")+"\n"
    try{
@@ -143,6 +151,8 @@ export function Operations({tabs,close,terminal}:{tabs:Tab[],close:()=>void,term
  {action==="Manifest"&&<small>Run twice to compare deployment snapshots.</small>}
  {result&&<button className="last" onClick={()=>exportText(result+"\n"+diff)}><Download/>Export result</button>}
  </div>
+ {page==="Toolbox"&&result&&!frozen&&<div className="oprow"><input placeholder="Local Ollama model" value={model} onChange={e=>setModel(e.target.value)}/><button disabled={!model} onClick={()=>void explain()}>Explain with AI</button><small>Review the summary before sending.</small></div>}
+ {note&&<details open><summary>AI explanation · verify independently</summary><pre>{note}</pre></details>}
  {diff&&<details open><summary>Changes since previous request</summary><pre>{diff}</pre></details>}
  {result?<pre className={failed?"alarm":""}>{result}</pre>:<div className="opempty">{busy?"Waiting for response…":"Choose an operation and run it to see results here."}</div>}
  </>}

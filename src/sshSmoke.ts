@@ -34,6 +34,15 @@ async function typeValue(selector:string,value:string){
  await new Promise(resolve=>setTimeout(resolve,40))
 }
 export async function testLayout(phase:string|null){
+ ;(await waitFor("button[title='Operations']")).click()
+ await waitFor(".ops[open] .opempty")
+ ;(await waitFor(".ops .opnav button:nth-child(2)")).click()
+ await typeValue(".ops fieldset input","127.0.0.1")
+ ;(await waitFor(".ops .oprun:enabled")).click()
+ const output=await waitFor(".ops pre")
+ if(output.classList.contains("alarm")||!output.textContent?.includes("127.0.0.1"))throw Error("Loopback diagnostics failed")
+ ;(await waitFor(".ops button[aria-label='Close operations']")).click()
+ await new Promise(resolve=>setTimeout(resolve,80))
  if(phase==="restart-read"){
    const item=await waitFor("aside .profile")
    if(!item.textContent?.includes("Test device")||document.querySelector(".tabs>div"))throw Error("Unexpected startup state")

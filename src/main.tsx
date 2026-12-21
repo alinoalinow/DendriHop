@@ -207,7 +207,7 @@ function App(){
   return <main>
     <header inert={locked}><Logo/><strong>DendriHop</strong><small>0.8.0</small>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
-      <button className="last" disabled={!prefs} onClick={()=>setOps(true)}>Operations</button>
+      <button className="last" disabled={!prefs} title="Operations" onClick={()=>setOps(true)}>Operations</button>
       <button disabled={!prefs} onClick={()=>openShelf(true)} title="Workspaces"><LayoutGrid/>Workspaces</button>
       <button title="Toggle sidebar" onClick={()=>showSidebar(!sidebar)}><PanelLeft/></button>
       <button title="Appearance" onClick={()=>showSettings(!settings)}><Settings2/></button>

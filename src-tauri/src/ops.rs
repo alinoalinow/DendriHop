@@ -73,6 +73,9 @@ fn drain(mut pipe: impl Read + Send + 'static) -> thread::JoinHandle<Vec<u8>> {
     })
 }
 fn run(c: &mut Command, stop: Stop) -> Outcome<String> {
+    if stop.load(Ordering::Relaxed) {
+        return Err("Cancelled".into());
+    }
     let mut child = c
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -183,11 +186,77 @@ fn cluster(r: &Request) -> Outcome<Vec<&str>> {
         check(&r.namespace)?,
     ])
 }
+fn explanation(tool: &str, status: &str, model: &str) -> Outcome<String> {
+    if !matches!(
+        tool,
+        "Ping"
+            | "Trace"
+            | "DNS"
+            | "TCP"
+            | "SSH"
+            | "HTTP"
+            | "HTTPS"
+            | "TLS"
+            | "Interfaces"
+            | "Routes"
+    ) || !matches!(
+        status,
+        "tool completed"
+            | "tool failed"
+            | "timeout"
+            | "connection refused"
+            | "certificate error"
+            | "name resolution failed"
+            | "HTTP client error"
+            | "HTTP server error"
+            | "packet loss"
+    ) || model.is_empty()
+        || model.len() > 100
+        || !model
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-:".contains(&b))
+        || model.to_ascii_lowercase().contains("cloud")
+    {
+        return Err("Choose a local Ollama model and a diagnostic result".into());
+    }
+    Ok(format!("Windows {tool} diagnostic outcome = {status}. Briefly explain what this means, limitations and safe manual checks. Do not assume a successful tool exit proves reachability. No commands."))
+}
 fn execute(r: Request, stop: Stop) -> Outcome<String> {
     let a = r.action.as_str();
     let t = r.target.trim();
     if t.len() > 8192 || t.contains('\0') {
         return Err("Invalid input".into());
+    }
+    if a == "Explain" {
+        let prompt = explanation(t, &r.context, &r.namespace)?;
+        approve(&format!("Send only this prompt to Ollama on 127.0.0.1 using {}? Use a trusted local model.\n\n{prompt}",r.namespace))?;
+        let mut cli = Command::new(
+            std::env::var_os("SystemRoot")
+                .map(PathBuf::from)
+                .ok_or("Windows directory unavailable")?
+                .join("System32/curl.exe"),
+        );
+        let payload = serde_json::json!({"model":r.namespace,"prompt":prompt,"stream":false,"options":{"num_predict":250}});
+        cli.args([
+            "-q",
+            "--noproxy",
+            "*",
+            "--silent",
+            "--show-error",
+            "--max-time",
+            "28",
+            "--json",
+            &payload.to_string(),
+            "http://127.0.0.1:11434/api/generate",
+        ]);
+        let raw =
+            run(&mut cli, stop).map_err(|e| format!("Check your local Ollama service. {e}"))?;
+        let json: serde_json::Value =
+            serde_json::from_str(&raw).map_err(|_| "Invalid response from local Ollama")?;
+        return json["response"]
+            .as_str()
+            .map(String::from)
+            .ok_or("Check the installed model name in Ollama".into());
     }
     if matches!(a, "Schema" | "Query" | "Write") {
         let file = rfd::FileDialog::new()
@@ -197,6 +266,9 @@ fn execute(r: Request, stop: Stop) -> Outcome<String> {
         let write = a == "Write";
         if write {
             approve(&format!("Modify {}?\n{t}", file.display()))?
+        }
+        if stop.load(Ordering::Relaxed) {
+            return Err("Cancelled".into());
         }
         let db = Connection::open_with_flags(
             file,
@@ -483,6 +555,9 @@ mod tests {
     use super::*;
     #[test]
     fn boundaries() {
+        assert!(explanation("TCP", "timeout", "local:1").is_ok());
+        assert!(explanation("TCP", "secret data", "local").is_err());
+        assert!(explanation("Git", "tool completed", "local").is_err());
         for s in ["-n", "host & echo", "x,y", "a/b", "a\nb", "*.example", ""] {
             assert!(check(s).is_err())
         }

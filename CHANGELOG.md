@@ -1,5 +1,12 @@
 # Changes
 
+## 0.8.0
+
+- Add opt-in Linux sampling over existing SSH sessions with history, threshold alerts and exports.
+- Add single-host Windows diagnostics, availability checks and optional local Ollama explanations.
+- Integrate Docker, Kubernetes, cloud VM discovery, Git and SQLite with approval for changes.
+- Wait for terminal shutdown in isolation tests and check real Linux sampling in CI.
+
 ## 0.7.0
 
 - Verify entire transfer contents with SHA-256 and read-back checks, including resumed data.

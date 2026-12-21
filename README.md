@@ -8,6 +8,19 @@ Choose the per-user Windows x64 MSI for a Start menu shortcut or run the standal
 
 [Release notes](RELEASE-NOTES.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
+## Operations
+
+Open **Operations** from the header. Each panel keeps its results in memory until you switch panels or close the dialog. Save reports as plain text in a trusted folder.
+
+- **Monitor** starts only when requested. It opens a separate channel on each connected SSH server and runs a fixed Linux shell script. It needs a POSIX shell, awk and readable procfs. Service status needs systemctl. Each round measures CPU and network activity over roughly one second, then waits for the selected interval. The panel retains the latest 45 samples per session. The alert threshold highlights CPU, RAM, swap and root filesystem usage. Pausing stops new rounds. A pending sample can finish.
+- **Toolbox** accepts one authorized host or IP. Choose TCP for a 15-second watch. SSH reads the initial banner, HTTP and HTTPS request headers, and TLS uses Windows curl certificate output. Check the actual output even if a command exits successfully. Local interface and route information needs no target. Only one tool runs at a time with a minimum one-second start interval. Tools time out after 30 seconds.
+- **Explain with AI** needs a trusted local Ollama service on port 11434 and an installed local model. Review the diagnostic category and outcome before approving. The app excludes hostnames and raw output from the prompt. Verify the explanation independently. Your model server controls its own logging and routing.
+- **Docker** uses docker.exe and your current endpoint. **Kubernetes** uses kubectl.exe. Run Contexts, then enter the context and namespace. Manifest compares consecutive snapshots of one deployment line by line. Interactive shells require /bin/sh and are excluded from saved layouts. Approve changes only after checking the active destination.
+- **Cloud** lists virtual machines with aws.exe, az.cmd or gcloud.cmd using your signed-in environment. **Git** needs git.exe and asks for a trusted repository root. Commit uses staged changes. Pull requires fast-forward. Confirm push destinations in Git before approval.
+- **SQLite** asks for an existing file each time. Schema includes table definitions. Query opens read-only. Write requires confirmation and is limited to data changes. Results are capped at 250 rows and long values are shortened. Back up the database before editing.
+
+Install the relevant optional clients on PATH and sign in outside DendriHop. Keep PATH, provider plugins, Git repositories and kubeconfig files trusted. Cancellation cannot reverse changes already accepted by another process or server.
+
 ## Workspaces and splits
 
 With a terminal active, select a second tab from the header and choose side by side or stacked. If only one tab is open, splitting starts PowerShell. Click a pane to direct typing, copy, search and SSH tools there. Drag the divider or use its arrow keys. Double-click to reset the divider. Single pane hides the other pane and leaves its tab open.
