@@ -48,7 +48,7 @@ fn exe(name: &str) -> Outcome<PathBuf> {
             "Install {name} and add it to PATH, then restart DendriHop."
         ))
 }
-fn approve(detail: &str) -> Outcome<()> {
+pub(crate) fn approve(detail: &str) -> Outcome<()> {
     if rfd::MessageDialog::new()
         .set_title("DendriHop · Review operation")
         .set_description(detail)

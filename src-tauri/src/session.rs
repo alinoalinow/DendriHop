@@ -174,6 +174,71 @@ impl Session {
 mod tests {
     use super::*;
     #[test]
+    #[ignore = "release performance experiment, run explicitly"]
+    fn measure_pty() {
+        use std::time::{Duration, Instant};
+        fn until(s: &Session, pattern: &[u8]) -> usize {
+            let start = Instant::now();
+            let mut out = Vec::new();
+            let mut sent = false;
+            loop {
+                assert!(start.elapsed() < Duration::from_secs(30));
+                let b = s.read().unwrap();
+                if b.is_empty() {
+                    thread::sleep(Duration::from_millis(1));
+                    continue;
+                }
+                let offset = out.len().saturating_sub(pattern.len());
+                out.extend(b);
+                if !sent
+                    && out
+                        .iter()
+                        .take(200)
+                        .copied()
+                        .collect::<Vec<_>>()
+                        .windows(4)
+                        .any(|p| p == b"\x1b[6n")
+                {
+                    s.write("\x1b[1;1R".into()).unwrap();
+                    sent = true
+                }
+                if out[offset..].windows(pattern.len()).any(|p| p == pattern) {
+                    return out.len();
+                }
+                assert!(out.len() < 8 * 1024 * 1024)
+            }
+        }
+        let mut sessions = Vec::new();
+        for _ in 0..4 {
+            let s = Session::open("cmd", dimensions(100, 30).unwrap()).unwrap();
+            until(&s, b">");
+            sessions.push(s);
+        }
+        let mut latency = vec![];
+        for i in 0..40 {
+            let s = &sessions[i % 4];
+            let now = Instant::now();
+            s.write("set /a 731*313\r".into()).unwrap();
+            until(s, b"228803");
+            latency.push(now.elapsed().as_micros())
+        }
+        latency.sort();
+        let now = Instant::now();
+        for i in 0..100 {
+            sessions[i % 4]
+                .master
+                .resize(dimensions(88 + (i % 17) as u16, 30).unwrap())
+                .unwrap()
+        }
+        let resize = now.elapsed().as_millis();
+        let now = Instant::now();
+        let s = &sessions[0];
+        s.write("@for /l %a in (1,1,16000) do @echo abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\rset /a 845*237\r".into()).unwrap();
+        let bytes = until(s, b"200265");
+        assert!(bytes > 900000);
+        println!("40 command roundtrips median {} us p95 {} us, 100 resize calls {} ms, {} bytes in {} ms",latency[20],latency[37],resize,bytes,now.elapsed().as_millis())
+    }
+    #[test]
     fn rejects_untrusted_parameters() {
         assert!(shell_command("calc.exe").is_err());
         assert!(dimensions(0, 20).is_err());

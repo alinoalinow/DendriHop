@@ -33,7 +33,8 @@ async function typeValue(selector:string,value:string){
  field.dispatchEvent(new Event("input",{bubbles:true}))
  await new Promise(resolve=>setTimeout(resolve,40))
 }
-export async function testLayout(phase:string|null){
+export async function testLayout(phase:string|null,stage:(n:number)=>void){
+ stage(51)
  ;(await waitFor("button[title='Automation']")).click()
  ;(await waitFor(".flow[open] .target input")).click()
  await waitFor(".flow .target .alarm")
@@ -48,14 +49,20 @@ export async function testLayout(phase:string|null){
  ;(await waitFor(".flow button[aria-label='Close automation']")).click()
  await new Promise(resolve=>setTimeout(resolve,80))
  ;(await waitFor("button[title='Operations']")).click()
+ stage(52)
  await waitFor(".ops[open] .opempty")
+ ;(await waitFor(".ops .opnav button:last-child")).click()
+ await waitFor(".ops input[type=password]")
+ if(document.querySelector(".ops pre"))throw Error("Assistant must start empty")
  ;(await waitFor(".ops .opnav button:nth-child(2)")).click()
- await typeValue(".ops fieldset input","127.0.0.1")
+ stage(53)
+ await typeValue(".ops fieldset input[placeholder='Hostname or IP']","127.0.0.1")
  ;(await waitFor(".ops .oprun:enabled")).click()
  const output=await waitFor(".ops pre")
  if(output.classList.contains("alarm")||!output.textContent?.includes("127.0.0.1"))throw Error("Loopback diagnostics failed")
  ;(await waitFor(".ops button[aria-label='Close operations']")).click()
  await new Promise(resolve=>setTimeout(resolve,80))
+ stage(54)
  if(phase==="restart-read"){
    const item=await waitFor("aside .profile")
    if(!item.textContent?.includes("Test device")||document.querySelector(".tabs>div"))throw Error("Unexpected startup state")

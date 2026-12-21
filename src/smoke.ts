@@ -64,7 +64,7 @@ export async function runSmokeTest(prefs:Prefs,phase:string|null){
     const fixture=await invoke<[number,string]|null>("ssh_fixture")
     if(fixture)await runSshTest(area,prefs,fixture)
     stage=50
-    await testLayout(phase)
+    await testLayout(phase,n=>stage=n)
     passed=true
   }finally{
     for(const tab of tabs)tab.dispose()

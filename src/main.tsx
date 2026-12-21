@@ -212,7 +212,7 @@ function App(){
   const launcher=(shell:Shell)=><button key={shell} disabled={!prefs} onClick={()=>launch(shell)}>
     {shell==="cmd"?<SquareTerminal/>:<Terminal/>}{names[shell]}<Plus className="last"/></button>
   return <main>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>0.9.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.0.0</small>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
       <button className="last" disabled={!prefs} title="Automation" onClick={()=>setAutomation(true)}>Automation</button>
       <button disabled={!prefs} title="Operations" onClick={()=>setOps(true)}>Operations</button>

@@ -3,6 +3,7 @@ import {invoke} from "@tauri-apps/api/core"
 import {Activity,Download,X} from "lucide-react"
 import type {Tab} from "./terminal"
 
+import Assistant from "./Assistant"
 const tools={
  Monitor:[],
  Toolbox:["Ping","Trace","DNS","TCP","SSH","HTTP","HTTPS","TLS","Interfaces","Routes"],
@@ -10,10 +11,12 @@ const tools={
  Kubernetes:["Contexts","Namespaces","Pods","Services","Deployments","Pod logs","Manifest","Rollout restart","Pod shell"],
  Cloud:["AWS","Azure","Google Cloud"],
  Git:["Status","Branches","History","Diff","Checkout","Commit staged","Pull","Push"],
- SQLite:["Schema","Query","Write"]
+ SQLite:["Schema","Query","Write"],
+ Assistant:[]
 }
 type Page=keyof typeof tools
 const tips:Record<Page,string>={
+ Assistant:"Optional GPT and MCP requests · No automatic actions. Treat replies as untrusted text.",
  Monitor:"Linux over SSH · Read-only samples from all open SSH sessions. History stays in this panel.",
  Toolbox:"Check one authorized endpoint. HTTP uses HEAD, SSH checks the server banner. No login is attempted.",
  Docker:"Uses docker.exe and its active endpoint. Inspect and logs may contain secrets.",
@@ -136,7 +139,7 @@ export function Operations({tabs,close,terminal}:{tabs:Tab[],close:()=>void,term
  <div className="oprow"><Activity/><strong>Operations</strong><button className="last" aria-label="Close operations" onClick={quit}><X/></button></div>
  <div className="oprow opnav">{(Object.keys(tools) as Page[]).map(k=><button disabled={frozen} key={k} className={page===k?"selected":""} onClick={()=>{if(k!==page){show(k);input("");select(tools[k][0]||"")}}}>{k}</button>)}</div>
  <p>{tips[page]}</p>
- {page==="Monitor"?<Monitor tabs={tabs}/>:<>
+ {page==="Assistant"?<Assistant/>:page==="Monitor"?<Monitor tabs={tabs}/>:<>
  <fieldset disabled={frozen} className="oprow">
  <select aria-label="Operation" value={action} onChange={e=>{select(e.target.value);if(!network)input("")}}>{tools[page].map(k=><option key={k}>{k}</option>)}</select>
  {kube&&<><input aria-label="Context" placeholder="Context" value={context} onChange={e=>setContext(e.target.value)}/><input aria-label="Namespace" placeholder="Namespace" value={namespace} onChange={e=>setNamespace(e.target.value)}/></>}

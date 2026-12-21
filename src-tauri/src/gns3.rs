@@ -99,17 +99,16 @@ fn portable(file: impl Read + std::io::Seek) -> Outcome<Vec<Launch>> {
     if zip.len() > 10000 {
         return Err("Too many archive entries.".into());
     }
-    let mut names = zip
-        .file_names()
-        .filter(|n| n.to_ascii_lowercase().ends_with(".gns3"));
-    let name = names
-        .next()
-        .ok_or("Archive has no .gns3 topology.")?
-        .to_owned();
-    if names.next().is_some() {
-        return Err("Multiple topologies. Open the desired .gns3 file directly.".into());
+    let mut found = None;
+    for item in zip.file_names() {
+        let path = item.map_err(|_| "Invalid ZIP entry name")?;
+        if path.to_ascii_lowercase().ends_with(".gns3")
+            && found.replace(path.into_owned()).is_some()
+        {
+            return Err("Multiple topologies. Open the desired .gns3 file directly.".into());
+        }
     }
-    drop(names);
+    let name = found.ok_or("Archive has no .gns3 topology.")?;
     let topology = zip.by_name(&name).map_err(|_| "Cannot read topology.")?;
     read_project(topology)
 }

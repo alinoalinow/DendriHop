@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod assistant;
 mod console;
 mod gns3;
 mod ops;
@@ -60,6 +61,17 @@ fn output(id: u32, tabs: Registry) -> Outcome<Option<Vec<u8>>> {
         Terminal::Local(s) => s.read(),
         Terminal::Ssh(s) => s.read(),
     })
+}
+// Binary frames avoid one JSON number per terminal byte. An empty frame means EOF.
+// Every live frame ends with a marker, including otherwise empty idle reads.
+#[tauri::command]
+fn terminal_frame(id: u32, tabs: Registry) -> Outcome<tauri::ipc::Response> {
+    let mut data = match output(id, tabs)? {
+        Some(bytes) => bytes,
+        None => return Ok(tauri::ipc::Response::new(Vec::<u8>::new())),
+    };
+    data.push(1);
+    Ok(tauri::ipc::Response::new(data))
 }
 #[tauri::command]
 fn resize(id: u32, cols: u16, rows: u16, tabs: Registry) -> Outcome<()> {
@@ -225,6 +237,8 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            assistant::ask,
+            assistant::cancel_assistant,
             ui_ready,
             memory_mode,
             ssh::workflow::workflow_step,
@@ -244,6 +258,7 @@ fn main() {
             ssh::tunnels::tunnels,
             input,
             output,
+            terminal_frame,
             resize,
             finish,
             profiles::profiles,

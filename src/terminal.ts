@@ -99,14 +99,14 @@ export class Tab {
     this.timer=0
     if(this.ended)return
     try{
-      const data=await invoke<number[]|null>("output",{id:this.id})
+      const data=new Uint8Array(await invoke<ArrayBuffer>("terminal_frame",{id:this.id}))
       if(this.ended)return
-      if(data===null){
+      if(!data.length){
         this.end()
         this.refresh()
-      }else if(data.length){
+      }else if(data.length>1){
         this.idle=0
-        this.term.write(new Uint8Array(data),()=>void this.pump())
+        this.term.write(data.subarray(0,-1),()=>void this.pump())
       }else this.timer=window.setTimeout(()=>void this.pump(),this.host.isConnected?(++this.idle<10?12:Math.min(100,this.idle*3)):350)
     }catch(e){if(!this.ended){this.error(String(e));this.end();this.refresh()}}
   }
