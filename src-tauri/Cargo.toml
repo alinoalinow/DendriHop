@@ -28,7 +28,7 @@ zeroize = "1"
 winreg = "0.56"
 russh-sftp = "4"
 serial2 = "0.2"
-rfd = {version="0.15", default-features=false}
+rfd = {version="0.18", default-features=false}
 tempfile="3"
 windows-core="0.62"
 webview2-com="0.39"
