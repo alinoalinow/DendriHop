@@ -6,7 +6,7 @@ import "./operations.css"
 import {Device,Workspace,Launch} from "./Tools"
 import {createRoot} from "react-dom/client"
 import {invoke} from "@tauri-apps/api/core"
-import {Workflow,Activity,ChevronDown,ChevronUp,Copy,FolderOpen,PanelLeft,Plus,Search,Settings2,SquareTerminal,Terminal,X} from "lucide-react"
+import {Workflow,Activity,ChevronDown,ChevronUp,Copy,PanelLeft,Plus,Search,Settings2,SquareTerminal,Terminal,X} from "lucide-react"
 import type {Tab} from "./terminal"
 import {names,Prefs,Shell,themes} from "./appearance"
 import {displayPaste} from "./security"
@@ -17,9 +17,12 @@ import {Saved,Remote} from "./profiles"
 import "./connections.css"
 import {Panes,Split,Shelf} from "./Panes"
 import {Library,DeviceProfile,Layout,empty,decode,checkedLayout,storageKey} from "./layout"
-import {LayoutGrid} from "lucide-react"
+import {Home,Customize} from "./Home"
+import {commands,decodeDesk,move,remember,defaults} from "./desk"
+import {LayoutGrid,House,Server,Cable,Star} from "lucide-react"
 
 import "./refine.css"
+import "./desk.css"
 import {QuickOpen} from "./QuickOpen"
 
 const shells:Shell[]=["powershell","cmd"]
@@ -27,8 +30,15 @@ function Logo(){
   return <svg viewBox="0 0 42 36" width="32" fill="none" stroke="currentColor" strokeWidth="3.6"><path d="M5 6l12 12L5 30M17 18h8L35 6M22 30h16"/><circle cx="35" cy="6" r="2.6"/></svg>
 }
 function App(){
+  const [desk,setDesk]=useState(defaults)
+  const [home,go]=useState(true)
+  const [files,dock]=useState<Tab>()
+  const [scripts,script]=useState(false)
+  const [history,record]=useState<string[]>([])
+  const drag=useRef<Tab|undefined>(undefined)
+  const [dragging,mark]=useState(false)
   const [device,openDevice]=useState<Launch>()
-  const [tool,openTool]=useState<"Files"|"Tunnels">()
+  const [tool,openTool]=useState<"Tunnels">()
   useEffect(()=>{invoke<Launch|null>("gns3").then(x=>{if(x)openDevice(x)}).catch(e=>warn(String(e)))},[])
   const [prefs,setPrefs]=useState<Prefs>()
   const [tabs,setTabs]=useState<Tab[]>([])
@@ -45,6 +55,7 @@ function App(){
   useEffect(()=>{reload().catch(e=>warn(String(e)))},[])
   function editor(saved?:Saved){
     if(locked)return
+    go(false)
     edit(saved)
     reset(n=>n+1)
     select(undefined)
@@ -133,6 +144,10 @@ function App(){
       if(phase)keyName.current=storageKey+".restart-test"
       if(!isolated.current){
         if(phase==="restart-write")localStorage.removeItem(keyName.current)
+        if(!phase){
+          const ui=decodeDesk(localStorage.getItem("desk.1"))
+          setDesk(ui);go(!ui.startSSH)
+        }
         const raw=localStorage.getItem(keyName.current)
         setLibrary(decode(raw))
         previous.current=raw
@@ -145,6 +160,10 @@ function App(){
   useEffect(()=>{if(prefs)requestAnimationFrame(()=>requestAnimationFrame(()=>void invoke("ui_ready")))},[!!prefs])
   useEffect(()=>{inspect(false);noMatch(false);document.querySelector(".tabs .selected")?.scrollIntoView({block:"nearest",inline:"nearest"})},[active])
   useEffect(()=>{if(review)dialog.current?.showModal()},[review])
+  function update(d:typeof desk){
+    setDesk(d)
+    if(!isolated.current)try{localStorage.setItem("desk.1",JSON.stringify(d))}catch{warn("Could not save interface preferences.")}
+  }
   function save(change:Prefs){
     setPrefs(change)
     invoke("appearance",{change}).catch(e=>warn(String(e)))
@@ -179,13 +198,14 @@ function App(){
     }catch(e){warn(String(e))}
   }
   function close(tab:Tab){
+    if(files===tab)return warn("Close the file panel before closing its SSH session.")
     if(!tab.ended && !window.confirm("Close this session and its associated tunnels or processes?"))return
     const next=tabs.filter(t=>t!==tab)
     if(pair.includes(tab))pairUp([])
     if(pending?.opened.includes(tab))queue(undefined)
     if(active===tab){
       if(next.length)select(pair.includes(tab)?pair.find(t=>t!==tab):next.at(-1))
-      else editor()
+      else {select(undefined);go(true)}
     }
     tab.dispose()
     setTabs(next)
@@ -204,18 +224,21 @@ function App(){
   }
   useEffect(()=>{
     function key(e:KeyboardEvent){
-      if(document.querySelector("dialog[open]")||review||locked||device||tool||shelf)return
+      if(document.querySelector("dialog:modal")||settings||quick||automation||ops||review||locked||device||tool||shelf)return
       if(e.key==="Escape"){showSearch(false);showSettings(false);active?.term.focus()}
       if(!e.ctrlKey || !e.shiftKey)return
-      if(e.code==="KeyP")setQuick(true)
-      else if(e.code==="KeyT"){
+      const cmd=commands.find(c=>"Key"+desk[c]===e.code)
+      if(!cmd||e.altKey||e.isComposing)return
+      if(e.repeat){e.preventDefault();e.stopPropagation();return}
+      if(cmd==="quick")setQuick(true)
+      else if(cmd==="newTab"){
         if(active?.remote) editor(list.find(s=>s.profile.id===active.remote?.profile.id)??{profile:{...active.remote.profile,id:null},stored:false})
         else if(active?.shell==="console"){presetDevice(library.devices.find(d=>d.id===active.deviceId));openDevice([])}
         else void launch(active?.shell==="cmd"?"cmd":"powershell")
       }
-      else if(e.code==="KeyF" && active)showSearch(true)
-      else if(e.code==="KeyW" && active)close(active)
-      else if(e.code==="KeyC" && active)copy()
+      else if(cmd==="find" && active)showSearch(true)
+      else if(cmd==="close" && active)close(active)
+      else if(cmd==="copy" && active)copy()
       else return
       e.preventDefault()
       e.stopPropagation()
@@ -228,49 +251,76 @@ function App(){
   }
   const launcher=(shell:Shell)=><button key={shell} disabled={!prefs} onClick={()=>launch(shell)}>
     {shell==="cmd"?<SquareTerminal/>:<Terminal/>}{names[shell]}<Plus className="last"/></button>
-  return <main>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.1.0</small>
+  function dashboard(){go(true);select(undefined);showSearch(false)}
+  function snippets(){script(true);setAutomation(true)}
+  const actions=[()=>editor(),()=>launch("powershell"),()=>launch("cmd"),()=>openDevice([]),()=>openShelf(true),()=>setOps(true),snippets,()=>setAutomation(true),()=>showSettings(true)]
+  function stopDrag(){drag.current=undefined;mark(false)}
+  function drop(e:React.DragEvent){
+    e.preventDefault()
+    const source=drag.current
+    stopDrag()
+    if(!source||locked||!tabs.includes(source))return
+    const node=(e.target as Element).closest<HTMLElement>("[data-tab]")
+    const target=tabs.find(t=>t.id===Number(node?.dataset.tab))
+    if(!target||target===source||!node)return
+    if(node.classList.contains("pane")){
+      if(target.ended||source.ended)return
+      const r=node.getBoundingClientRect()
+      const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
+      const v=Math.abs(y-.5)>Math.abs(x-.5)
+      pairUp((v?y:x)<.5?[source,target]:[target,source]);stack(v);resize(50);select(source)
+    }else setTabs(move(tabs,tabs.indexOf(source),tabs.indexOf(target)))
+  }
+  return <main className={[desk.light?"light":"",desk.compact?"dense":"",dragging?"dragging":""].join(" ")} onDragOver={e=>e.preventDefault()} onDrop={drop}>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.2.0</small>
+      <button title="Home" aria-label="Home" className={!active&&home?"on":""} onClick={dashboard}><House/><span>Home</span></button>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
-      <button className="last quickButton" disabled={!prefs} title="Quick open · Ctrl+Shift+P" aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ P</kbd></button>
+      <button className="last quickButton" disabled={!prefs} title={"Quick open · Ctrl+Shift+"+desk.quick} aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ {desk.quick}</kbd></button>
       <button disabled={!prefs} title="Automation" onClick={()=>setAutomation(true)}><Workflow/><span>Automation</span></button>
       <button disabled={!prefs} title="Operations" onClick={()=>setOps(true)}><Activity/><span>Operations</span></button>
       <button disabled={!prefs} onClick={()=>openShelf(true)} title="Workspaces"><LayoutGrid/><span>Workspaces</span></button>
-      <button title="Toggle sidebar" onClick={()=>showSidebar(!sidebar)}><PanelLeft/></button>
-      <button title="Appearance" onClick={()=>showSettings(!settings)}><Settings2/></button>
+      <button aria-label="Toggle sidebar" aria-expanded={sidebar} title="Toggle sidebar" onClick={()=>showSidebar(!sidebar)}><PanelLeft/></button>
+      <button title="Settings" aria-label="Settings" onClick={()=>showSettings(!settings)}><Settings2/></button>
     </header>
-    <section>
+    <section className={files?"withFiles":""}>
       {sidebar && <aside inert={locked} style={{width:prefs?.width??240}}>
         <button disabled={!prefs} onClick={()=>openDevice([])}><SquareTerminal/>Device console<Plus className="last"/></button>
         {pending&&<><h4>Review connections</h4>{pending.layout.slots.map((s,i)=>!pending.opened[i]&&<button className="pending" key={i} onClick={()=>resume(i)}>
           {s.shell==="ssh"?list.find(l=>l.profile.id===s.ref)?.profile.name:library.devices.find(d=>d.id===s.ref)?.name} · Review</button>)}
           <button onClick={()=>queue(undefined)}>Dismiss</button></>}
-        {library.devices.length>0&&<><h4>Saved devices</h4>{library.devices.map(d=><button className="profile" key={d.id} onClick={()=>{presetDevice(d);openDevice([])}}><SquareTerminal/><span>{d.name}<small>{d.settings.protocol} · {d.settings.host}</small></span></button>)}</>}
-        <ProfileList list={list} edit={editor} selected={active?undefined:editing?.profile.id}/>
-        <h4><FolderOpen/>Local profiles</h4>{shells.map(launcher)}
-        <h4>Sessions <span className="count">{tabs.length} / 8</span></h4>
+        {library.devices.length>0&&<details open><summary>Saved devices · {library.devices.length}</summary>{library.devices.map(d=><button className="profile" key={d.id} onClick={()=>{presetDevice(d);openDevice([])}}><SquareTerminal/>{tabs.some(t=>t.deviceId===d.id&&!t.ended)&&<i title="Open session"/>}<span>{d.name}<small>{d.settings.protocol} · {d.settings.host}</small></span></button>)}</details>}
+        <details open><summary>SSH connections · {list.length}</summary>
+        <ProfileList online={new Set(tabs.flatMap(t=>!t.ended&&t.remote?.profile.id?[t.remote.profile.id]:[]))} list={list} edit={editor} selected={active?undefined:editing?.profile.id}/>
+        </details><details open><summary>Local shells</summary>{shells.map(launcher)}</details>
+        <details open><summary>Sessions · {tabs.length} / 8</summary>
         {!tabs.length&&<p className="emptySessions">No open sessions</p>}
         {tabs.map(t=><button key={t.id} className={t===active?"on":""} title={t.endpoint} onClick={()=>select(t)}><i className={t.ended?"off":""}/>{t.title} {t.id}</button>)}
-        {prefs && <div tabIndex={0} aria-valuemin={180} aria-valuemax={360} aria-valuenow={prefs.width} aria-orientation="vertical" onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();save({...prefs,width:Math.max(180,Math.min(360,prefs.width+(e.key==="ArrowRight"?10:-10)))})}}} role="separator" aria-label="Resize sidebar" className="grip" onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
+        </details>{prefs && <div tabIndex={0} aria-valuemin={180} aria-valuemax={360} aria-valuenow={prefs.width} aria-orientation="vertical" onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();save({...prefs,width:Math.max(180,Math.min(360,prefs.width+(e.key==="ArrowRight"?10:-10)))})}}} role="separator" aria-label="Resize sidebar" className="grip" onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))setPrefs({...prefs,width:Math.max(180,Math.min(360,Math.round(e.clientX)))})}}
           onPointerUp={()=>save(prefs)}/>}
       </aside>}
-      <article style={{background:active&&prefs?themes[active.remote?.profile.palette||prefs.palette].background:undefined}}>
-        <nav className={tabs.length?"":"emptyTabs"} inert={locked}><div className="tabs">{tabs.map(t=><div key={t.id} className={t===active?"selected":""}>
-          <button title={t.endpoint} onClick={()=>select(t)}><Terminal/>{t.title} {t.id}</button>
-          <button title="Close session" onClick={()=>close(t)}><X/></button></div>)}</div>
+      <article style={{background:active&&prefs?themes[active.palette||active.remote?.profile.palette||prefs.palette].background:undefined}}>
+        <nav className={tabs.length?"":"emptyTabs"} inert={locked}><div className="tabs">{tabs.map((t,index)=>{
+          const Icon=({Server,Device:Cable,Star} as Record<string,typeof Terminal>)[t.symbol]??Terminal
+          return <div key={t.id} data-tab={t.id} draggable onDragStart={e=>{drag.current=t;mark(true);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("application/x-dendrihop-tab",String(t.id))}} onDragEnd={stopDrag}
+          onKeyDown={e=>{if(e.altKey&&e.shiftKey&&["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();setTabs(move(tabs,index,index+(e.key==="ArrowRight"?1:-1)))}}}
+          className={t===active?"selected":""}>
+          <button title={t.endpoint+" · Drag to reorder or split · Alt+Shift+Arrow to move"} onClick={()=>select(t)}><Icon/>{t.title} {t.id}</button>
+          <button title="Close session" aria-label={"Close "+t.title+" "+t.id} onClick={()=>close(t)}><X/></button></div>})}</div>
           <button title="New SSH connection" disabled={!prefs} onClick={()=>editor()}><Plus/></button>
           {active?.label?.startsWith("Serial · ")&&!active.ended&&<><button onClick={()=>serialControl(false)}>Signals</button><button onClick={()=>serialControl(true)}>Send break</button></>}
-          {active?.remote && !active.ended && <><button onClick={()=>openTool("Files")}>Files</button><button onClick={()=>openTool("Tunnels")}>Tunnels</button></>}
+          {active?.remote && !active.ended && <><button disabled={!!files} onClick={()=>dock(active)}>Files</button><button onClick={()=>openTool("Tunnels")}>Tunnels</button></>}
           {active?.remote && <button onClick={()=>inspect(!details)}>SSH details</button>}
-          {active && <><button className="last" title="Copy selection · Ctrl+Shift+C" onClick={copy}><Copy/></button>
-          <button title="Find · Ctrl+Shift+F" onClick={()=>showSearch(!search)}><Search/></button></>}
+          {active && <><button className="last" title={"Copy selection · Ctrl+Shift+"+desk.copy} onClick={copy}><Copy/></button>
+          <button title={"Find · Ctrl+Shift+"+desk.find} onClick={()=>showSearch(!search)}><Search/></button></>}
         </nav>
-        {error && <div role="alert">{error}<button onClick={()=>warn("")}><X/></button></div>}
+        {error && <div role="alert">{error}<button aria-label="Dismiss error" onClick={()=>warn("")}><X/></button></div>}
         {search && active && <div className="find"><input autoFocus placeholder="Find in terminal" value={query} onChange={e=>{find(e.target.value);noMatch(false)}} onKeyDown={e=>{if(e.key==="Enter")lookup(e.shiftKey)}}/>
           {missing && "No match"}<button title="Previous" onClick={()=>lookup(true)}><ChevronUp/></button>
           <button title="Next" onClick={()=>lookup()}><ChevronDown/></button>
           <button title="Close search" onClick={()=>{showSearch(false);active.term.focus()}}><X/></button></div>}
-        {!active && prefs && <Connections list={list} key={revision} saved={editing} lock={lock} refresh={reload}
+        {!active&&prefs&&home&&<Home desk={desk} tabs={tabs} list={list} workspaces={library.layouts.length} edit={editor} select={select} run={n=>actions[n]()}/>}
+        {!active && prefs && !home && <Connections list={list} key={revision} saved={editing} lock={lock} refresh={reload}
           close={tabs.length?()=>select(tabs.at(-1)):undefined}
           opened={(result,profile)=>void add(result.id,"ssh",{profile,details:result.details}).catch(e=>warn(String(e)))}/>}
         {details && active?.remote && <div className="details"><b>{active.endpoint}</b>
@@ -278,18 +328,18 @@ function App(){
           <p>{active.remote.details.key} · {active.remote.details.kex} · {active.remote.details.cipher}</p>
           <button onClick={()=>inspect(false)}>Close</button></div>}
         {active&&prefs&&<Panes current={active} tabs={splitting?pair:[active]} focus={select} vertical={vertical} ratio={ratio} resize={n=>resize(Math.min(80,Math.max(20,n)))} prefs={prefs}/>}
-        {settings && prefs && <div className="settings"><b>Terminal appearance</b>
-          <button title="Close settings" onClick={()=>showSettings(false)}><X/></button>
-          <label>Font<select value={prefs.font} onChange={e=>save({...prefs,font:e.target.value})}>{["Consolas","Cascadia Mono","Courier New"].map(f=><option key={f}>{f}</option>)}</select></label>
-          <label>Size · {prefs.size}px<input type="range" min="10" max="26" value={prefs.size} onChange={e=>save({...prefs,size:+e.target.value})}/></label>
-          <label>Palette<select value={prefs.palette} onChange={e=>save({...prefs,palette:e.target.value as Prefs["palette"]})}>{Object.keys(themes).map(f=><option key={f}>{f}</option>)}</select></label></div>}
       </article>
+      {files&&<Workspace id={files.id} title="Files" endpoint={files.endpoint+" · #"+files.id} close={()=>{dock(undefined);active?.term.focus()}}/>}
     </section>
     <footer><i className={active?.ended?"off":""}/>{active?(active.ended?"Exited · ":"")+active.endpoint:"Ready"}<span className="last">{active && active.term.cols+" × "+active.term.rows}</span>{active?.remote?"SSH-2":active?.label?"Unencrypted":"Windows"}</footer>
+    {settings&&prefs&&<Customize active={active} refresh={refresh} prefs={prefs} save={save} desk={desk} update={update} close={()=>showSettings(false)}/>}
     {shelf&&<Shelf layouts={library.layouts} close={()=>openShelf(false)} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
     {prefs && device && <Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);void add(id,"console",undefined,label,ref).catch(e=>warn(String(e)))}}/>}
-    {automation&&<Suspense fallback={null}><Automation tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>setAutomation(false)}/></Suspense>}
+    {automation&&<Suspense fallback={null}><Automation scripts={scripts} history={history} recordCopy={text=>record(h=>remember(h,text))} clear={()=>record([])} tabs={tabs.filter(t=>t.remote&&!t.ended)} close={()=>{setAutomation(false);script(false)}}/></Suspense>}
     {quick&&<QuickOpen close={()=>setQuick(false)} items={[
+      {label:"Home",kind:"Action",open:dashboard},
+      {label:"Scripts and snippets",kind:"Action",open:snippets},
+      {label:"Settings",kind:"Action",open:()=>showSettings(true)},
       {label:"New SSH connection",kind:"Action",open:()=>editor()},
       {label:"Device console",kind:"Action",open:()=>openDevice([])},
       ...shells.map(s=>({label:names[s],kind:"Local shell",open:()=>void launch(s)})),

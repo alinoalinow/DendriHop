@@ -8,6 +8,10 @@ Include the app version, Windows version, expected behavior, observed behavior a
 
 Windows binaries are unsigned. Compare the SHA-256 checksum against a trusted copy. Protect the Windows account and verify SSH server fingerprints before connecting. Telnet, GNS3 Telnet consoles and raw TCP send plaintext. Use a trusted destination folder for transfers. Partial downloads and uploads are readable files.
 
+## 1.2.0 interface
+
+Dashboard status uses existing connections only. The history list tracks explicit copies of non-parameterized scripts in memory. It never logs terminal keys. Windows clipboard history is separate. The Files panel stays pinned to its original session. Check the target before transferring.
+
 ## 1.1.0 release candidate
 
 The updated SFTP client removes the previous chrono dependency. npm audit and the Windows RustSec scan found no reported vulnerabilities or maintenance warnings in this build. This is a point-in-time result. See THREAT-MODEL.md for residual risk.

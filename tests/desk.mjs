@@ -1,0 +1,27 @@
+import {test} from "node:test"
+import assert from "node:assert/strict"
+import {move,remember,decodeDesk,defaults} from "../src/desk.ts"
+test("dashboard loads only known preferences and complete distinct bindings",()=>{
+ assert.deepEqual(decodeDesk("invalid"),defaults)
+ assert.deepEqual(decodeDesk(JSON.stringify({...defaults,quick:"V",light:true,password:"x"})),{...defaults,light:true})
+ assert.deepEqual(decodeDesk(JSON.stringify({...defaults,close:"T"})),defaults)
+ const swap={...defaults,quick:"W",close:"P"}
+ assert.deepEqual(decodeDesk(JSON.stringify(swap)),swap)
+})
+test("reordering preserves session identities and skips missing targets",()=>{
+ const a={},b={},c={},prev=[a,b,c]
+ const next=move(prev,2,0)
+ assert.equal(next[0],c)
+ assert.equal(next[2],b)
+ assert.equal(prev[0],a)
+ assert.equal(move(prev,0,-1),prev)
+})
+test("explicit command history deduplicates and keeps only 20 most recent entries",()=>{
+ let h=[]
+ for(let i=0;i<30;i++)h=remember(h,String(i))
+ h=remember(h,"11")
+ assert.equal(h[0],"11")
+ assert.equal(h.length,20)
+ assert.equal(new Set(h).size,20)
+ assert.ok(!h.includes("9"))
+})

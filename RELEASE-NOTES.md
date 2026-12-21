@@ -1,19 +1,9 @@
-# DendriHop 1.1.0 · Windows x64 release candidate
+# DendriHop 1.2.0 · Private Windows x64 build
 
-Open **Quick Open** with Ctrl+Shift+P to switch sessions, find saved profiles or open tools. The redesigned SSH editor previews the destination and keeps the connection actions visible in compact windows.
+Start on Home to open SSH, PowerShell, Command Prompt or a device console. Customize the dashboard and switch between light and dark themes. Settings includes terminal palettes, session icons and five configurable shortcuts.
 
-## Changes
+Move tabs with drag and drop or Alt+Shift+Left or Right while a tab button has focus. Drop a tab near a different terminal's edge to split. Files stays pinned to its SSH connection, including when you switch tabs. Check its session number before transferring files.
 
-- Load the terminal engine on demand, reduce idle GPU memory and combine rapid resizes. Use --hardware-rendering for the system renderer.
-- Roll back newly opened shells when a workspace restore fails. Display large saved-profile libraries incrementally.
-- Upgrade the SFTP library to 4.0.0. Directory listings above 10,000 valid entries now require opening a smaller folder.
-- Require HTTPS for MCP tokens. Show local server SHA-256 fingerprints before launch and block writes to the selected file during execution.
-- Add the outstanding dependency notices and verify signatures in the public packaging path.
+Open Snippets for reusable scripts and the last 20 distinct copied commands. Terminal input and parameterized scripts are excluded from this history. Saved scripts remain plain text.
 
-## Install and test
-
-Use DendriHop-1.1.0-x64.msi for per-user installation, extract the portable ZIP, or run DendriHop.exe. Windows ConPTY and the Edge WebView2 Runtime are required. Back up profiles first and avoid simultaneous edits across versions. Compare SHA256SUMS.txt against a trusted copy.
-
-These candidate files are unsigned. The MIT license covers original DendriHop code. See THIRD-PARTY-NOTICES.md for dependencies, SECURITY.md for reporting guidance and PERFORMANCE-1.1.0.md for measurements. The memory target remains open. Live AI, external infrastructure, hardware and upgrades need further testing.
-
-In five isolated Windows launches, median readiness improved from 508 to 387 ms and median working set fell from 348.7 to 297 MiB. The 150 MB memory goal remains open.
+Use DendriHop.exe or the per-user MSI on Windows with WebView2 and ConPTY. Back up profiles first and avoid simultaneous edits in other windows. This unsigned candidate is for private testing. See UI-AUDIT.md and USER-GUIDE.md. The performance report covers the earlier 1.1.0 baseline. Physical multi-monitor transitions, hardware and external providers remain unverified.

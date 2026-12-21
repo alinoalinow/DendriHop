@@ -1,0 +1,90 @@
+main{--panel:#17232c;--soft:#1d3039;--canvas:#0d161c;--ink:#e7f1f5;--accent:#69e4c3;--dim:#a4b9c6;--edge:#2b404c;color:var(--ink);background:var(--canvas)}
+main.light{color-scheme:light;--canvas:#eef3f8;--panel:#fff;--soft:#e1edf2;--ink:#172e3e;--accent:#006951;--mint:#006951;--dim:#475f70;--muted:#475f70;--line:#cbd9e1;--edge:#cad9e2;scrollbar-color:#97acb7 transparent}
+.home{flex:1;overflow:auto;container-type:inline-size;background:radial-gradient(ellipse at 85% -25%,#31b19721,transparent 58%),var(--canvas)}
+.canvas{max-width:1090px;margin:auto;padding:clamp(20px,4cqw,52px)}
+.homeTop,.home h2,.custom .shortcut{display:flex;align-items:center;gap:12px}
+.homeTop{justify-content:space-between;margin-bottom:22px}
+.eyebrow,aside summary{color:var(--dim);font-size:11px;font-weight:600;letter-spacing:1.25px;text-transform:uppercase}
+.eyebrow{color:var(--accent)}
+.home h1{font-size:clamp(24px,3.8cqw,38px);letter-spacing:-1px;margin:6px 0 0}
+.home h2{margin:28px 0 12px;font-size:16px;font-weight:600}
+.home small,.homeTop button,.homeList span{font-size:13px;font-weight:400;color:var(--dim)}
+.home h2 small{padding:2px 8px;border-radius:20px;background:var(--soft)}
+.launchpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.launchpad button,.homeList{border:1px solid var(--edge);background:var(--panel);border-radius:13px;overflow:hidden}
+.launchpad button{display:grid;grid-template-columns:1fr auto;text-align:left;padding:17px;gap:4px;white-space:normal;align-content:start}
+.launchpad b,.launchpad small{grid-column:span 2}
+.launchpad b{margin-top:11px;font-size:15px;font-weight:600}
+.launchpad svg:first-child{width:36px;height:36px;padding:8px;color:var(--accent);border-radius:10px;background:var(--soft)}
+.launchpad button:nth-child(2) svg:first-child{color:#86baff;background:#224064}
+.launchpad button:nth-child(3) svg:first-child{color:#c6a9ff;background:#413363}
+.launchpad button:nth-child(4) svg:first-child{color:#ffcb88;background:#563b24}
+.launchpad .arrow{color:var(--dim);align-self:start}
+.launchpad button:hover,.homeList button:hover{border-color:var(--accent);background:var(--soft);color:var(--ink)}
+.homeList button{width:100%;padding:14px 18px;border-radius:0;text-align:left;gap:14px;min-width:0}
+.homeList button+button{border-top:1px solid var(--edge)}
+.homeList svg,.homeTop svg{color:var(--accent);flex-shrink:0}
+.homeList small{margin-left:auto}
+.homeList b,.homeList span,.past{overflow:hidden;text-overflow:ellipsis}
+.homeList b{width:34%;font-weight:600}
+aside summary{padding:9px 5px;margin:9px 0 3px;cursor:pointer;letter-spacing:1px}
+aside summary:hover,header .on svg,header .on{color:var(--accent)}
+aside details{border-top:1px solid var(--edge);margin-top:12px}
+aside details button{width:100%}
+aside .profile small{margin-top:2px}
+.dense aside button{padding-block:5px}
+.dense aside summary,.dense aside details{margin-top:4px}
+.dense aside .profile small{display:none}
+.custom{width:min(440px,92vw);color:var(--ink);max-height:88vh;overflow:auto}
+.custom .line{margin-bottom:14px}
+.custom .line button{margin:0}
+.custom .line button.last{margin-left:auto}
+.custom .line button[aria-pressed=true]{color:var(--accent);background:var(--canvas)}
+.custom .shortcut select{width:78px;margin:0}
+.custom select{border:1px solid var(--edge)}
+.custom label{margin-top:12px}
+.custom .check input{display:inline-block}
+.past{display:block;text-align:left;width:100%;margin-top:5px!important;font:13px Consolas}
+.tools.dock{position:relative;inset:auto;flex:none;width:clamp(368px,36vw,540px);margin:0;height:100%;max-height:none;box-shadow:none;border:0;border-left:1px solid var(--edge);border-radius:0;z-index:2;padding:14px}
+.dock fieldset>div{flex-wrap:wrap}
+.dock input,.dock select{flex-basis:100%}
+.dock .rows{max-height:38vh}
+.dock p{font-size:12px}
+.tools>div:first-child,.ops>.oprow:first-child{position:sticky;top:-20px;z-index:1;background:inherit;padding-block:10px}
+.dock>div:first-child{top:-14px}
+.ops .opempty{padding:34px 12px}
+.ops fieldset,.ops input,.ops select,.find input{min-width:0}
+.find{max-width:calc(100% - 20px)}
+.tabs>div{cursor:grab}
+.dragging .pane{position:relative}
+.dragging .pane:after{content:"Drop near an edge to split";position:absolute;inset:8px;background:#10292ee6;border:2px dashed #69e4c3;display:grid;place-items:center;z-index:4;color:white;pointer-events:none}
+summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent)}
+.editor{scroll-padding-bottom:118px}
+article{container-type:inline-size}
+@container(max-width:680px){
+ .launchpad{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .launchpad button{padding:11px}
+ .launchpad b{margin-top:4px;font-size:14px}
+ .homeList span,.launchpad .arrow{display:none}
+ .homeList b{width:auto}
+ .homeTop{flex-wrap:wrap}
+ nav:not(.emptyTabs){flex-wrap:wrap;height:auto;min-height:44px;flex-shrink:0}
+ nav .tabs{flex:1 0 100%}
+ .tabs>div{height:36px}
+ nav>button{padding:6px;font-size:12px}
+ .find{top:76px}
+}
+@media(max-width:1200px){header .quickButton kbd,header:has(.splitbar) button span{display:none}}
+@media(max-width:1040px){.withFiles aside{display:none}.withFiles .dock{width:47vw}}
+@media(max-height:560px){.ops .opempty{padding:16px}.ops label,.tools label{margin-top:6px}.flow textarea{height:28vh}.tools div{margin-bottom:8px}.homeTop{margin-bottom:12px}.home h2{margin:14px 0 8px}}
+.light header small{background:var(--soft);color:var(--accent)}
+.light :is(header,aside,footer,nav,dialog,.sheet,.actions,.details,.trust,.trusted,.find,.opcard,.paneLabel){background:var(--panel);color:var(--ink);border-color:var(--edge)}
+.light :is(.editor,.sheet .pages,.quick,.tools .rows,.ops .opempty,.opmetrics>div,.meter,pre,kbd,.serverIcon,.profileDivider small){background:var(--canvas);color:var(--ink);border-color:var(--edge)}
+.light :is(button,input:not([type=checkbox]),textarea,select,.quickButton,.flow button,.opnav button){color:var(--ink);border-color:var(--edge)}
+.light :is(input:not([type=checkbox]),textarea,select,.quickButton,dialog button,.actions button,.trust button,aside>button:first-child){background:var(--canvas);color:var(--ink)}
+.light :is(label,p,small,code,.endpoint,header button svg,.sheet .check,.tools output,aside .pending,.choices small,.sheet .pages button,.emptySessions){color:var(--dim)}
+.light :is(button:hover,button.on,button.selected,.tabs .selected,button[aria-pressed=true],aside .new,aside button[aria-current=true],.choices .choice,.sheet .pages button.current,.tools .rows button[aria-pressed=true]){background:var(--soft);color:var(--accent)}
+.light :is(.actions button.primary,.trust button.primary,.tools .go,.ops .oprun){background:var(--accent);color:white}
+.light :is(.alarm,[role=alert]){background:#ffeadf;color:#902c12}
+.light input::placeholder,.light textarea::placeholder{color:#596e7b}
+.light .opmetrics svg{background:#28414a}

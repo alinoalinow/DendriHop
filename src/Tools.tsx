@@ -16,10 +16,10 @@ function useTask(){
   }
   return {busy,message,run,say}
 }
-function Panel({title,task,children,close,extra}:Close & {extra?:React.ReactNode,title:string,task:ReturnType<typeof useTask>,children:React.ReactNode}){
+function Panel({dock,title,task,children,close,extra}:Close & {dock?:boolean,extra?:React.ReactNode,title:string,task:ReturnType<typeof useTask>,children:React.ReactNode}){
   const ref=useRef<HTMLDialogElement>(null)
-  useEffect(()=>ref.current?.showModal(),[])
-  return <dialog className="tools" ref={ref} onCancel={e=>{e.preventDefault();if(!task.busy)close()}}>
+  useEffect(()=>{if(!dock)ref.current?.showModal()},[])
+  return <dialog open={dock||undefined} aria-label={title} className={dock?"tools dock":"tools"} ref={ref} onCancel={e=>{e.preventDefault();if(!task.busy)close()}}>
     <div><strong>{title}</strong><button className="last" aria-label="Close" disabled={task.busy} onClick={close}><X/></button></div>
     <fieldset disabled={task.busy}>{children}</fieldset>
     {extra}<output>{task.busy?"Working…":task.message}</output>
@@ -157,7 +157,7 @@ export function Workspace({title,id,endpoint,close}:Close & {title:string,id:num
   const current=folder.path===path
   const selected=current&&folder.entries.find(v=>v[0]===name)
   const dynamic=rule.mode==="dynamic"
-  return <Panel extra={meter} title={title+" · "+endpoint} task={task} close={close}>
+  return <Panel dock={title==="Files"} extra={meter} title={title+" · "+endpoint} task={task} close={close}>
     {title==="Files"?<>
       <div><input aria-label="Remote directory" value={path} onChange={e=>change(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")browse()}}/>
         <button onClick={()=>browse("list",full(".."))}>Up</button><button onClick={()=>browse()}>Open / refresh</button></div>

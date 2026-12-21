@@ -19,10 +19,10 @@ function read():Book{
  }
  return b
 }
-export default function Automation({tabs,close}:{tabs:Tab[],close:()=>void}){
+export default function Automation({tabs,close,scripts,history,recordCopy,clear}:{scripts:boolean,history:string[],recordCopy:(s:string)=>void,clear:()=>void,tabs:Tab[],close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null)
  const [book,setBook]=useState<Book>({plans:[],snippets:[]}),[writable,enable]=useState(false)
- const [page,show]=useState("Workflow"),[plan,set]=useState<Plan>(starter)
+ const [page,show]=useState(scripts?"Scripts":"Workflow"),[plan,set]=useState<Plan>(starter)
  const [targets,pick]=useState<Target[]>([]),[service,parameter]=useState("")
  const [manifest,edit]=useState(JSON.stringify(starter,null,2))
  const [title,name]=useState(""),[body,write]=useState(""),[variable,bind]=useState("")
@@ -137,7 +137,11 @@ export default function Automation({tabs,close}:{tabs:Tab[],close:()=>void}){
  <button disabled={!writable||!book.snippets.some(s=>s.name===title)} onClick={()=>attempt(()=>{if(confirm("Delete saved script?"))save({...book,snippets:book.snippets.filter(s=>s.name!==title)})})}>Delete</button></div>
  <textarea placeholder="Command or script" value={body} maxLength={4096} onChange={e=>write(e.target.value)}/>
  <div className="oprow"><input placeholder="Parameter value" value={variable} onChange={e=>bind(e.target.value)}/>
- <button className="oprun" onClick={()=>attempt(()=>{void navigator.clipboard.writeText(renderSnippet(body,variable)).catch(()=>warn("Clipboard unavailable"))})}>Copy script</button></div>
+ <button className="oprun" onClick={()=>attempt(()=>{const value=renderSnippet(body,variable);void navigator.clipboard.writeText(value).then(()=>{if(!body.includes("{{value}}"))recordCopy(value)}).catch(()=>warn("Clipboard unavailable"))})}>Copy script</button></div>
+ <details><summary>Copied commands · {history.length}</summary>
+ <p>In memory only. Parameterized scripts and terminal keystrokes are excluded. Selecting a command fills the editor.</p>
+ <button onClick={clear}>Clear history</button>
+ {history.map((text,i)=><button className="past" key={i} onClick={()=>{write(text);name("");bind("")}}>{text}</button>)}</details>
  </>}
  {page==="Extensions"&&<>
  <p>Workflow manifest · API 1 · system.read. Review JSON before loading. Native code and unknown actions are blocked.</p>

@@ -1,3 +1,6 @@
+import {createRoot} from "react-dom/client"
+import {createElement} from "react"
+import {Workspace} from "./Tools"
 import {invoke} from "@tauri-apps/api/core"
 import {connect,Saved} from "./profiles"
 import {Prefs,Tab} from "./terminal"
@@ -34,6 +37,18 @@ async function typeValue(selector:string,value:string){
  await new Promise(resolve=>setTimeout(resolve,40))
 }
 export async function testLayout(phase:string|null,stage:(n:number)=>void){
+ stage(56)
+ ;(await waitFor("header button[title=Home]")).click()
+ await waitFor(".home .launchpad")
+ ;(await waitFor(".homeTop button")).click()
+ const theme=await waitFor(".custom[open] select") as HTMLSelectElement
+ for(const value of ["Light","Dark"]){
+   theme.value=value
+   theme.dispatchEvent(new Event("change",{bubbles:true}))
+   await waitFor(value==="Light"?"main.light":"main:not(.light)")
+ }
+ ;(await waitFor(".custom button[aria-label='Close settings']")).click()
+ await new Promise(resolve=>setTimeout(resolve,60))
  stage(55)
  ;(await waitFor("button[aria-label='Quick open']")).click()
  await typeValue(".quick[open] input","Automation")
@@ -96,6 +111,25 @@ export async function testLayout(phase:string|null,stage:(n:number)=>void){
  await waitFor(".panes .pane:nth-child(3) .xterm")
  ;(await waitFor("button[title='Split top and bottom']")).click()
  await waitFor(".panes.stack")
+ stage(57)
+ const first=await waitFor(".tabs>div:first-child button")
+ const id=first.parentElement!.dataset.tab
+ for(const key of ["ArrowRight","ArrowLeft"]){
+   first.dispatchEvent(new KeyboardEvent("keydown",{key,altKey:true,shiftKey:true,bubbles:true}))
+   await waitFor(".tabs>div:"+(key==="ArrowRight"?"last":"first")+"-child[data-tab='"+id+"']")
+ }
+ const source=await waitFor(".tabs>div:last-child")
+ const target=await waitFor(".pane:first-child")
+ const rect=target.getBoundingClientRect()
+ const dataTransfer=new DataTransfer()
+ source.dispatchEvent(new DragEvent("dragstart",{bubbles:true,dataTransfer}))
+ target.dispatchEvent(new DragEvent("drop",{bubbles:true,cancelable:true,dataTransfer,clientX:rect.right-2,clientY:rect.top+rect.height/2}))
+ await waitFor(".panes:not(.stack) .pane:nth-child(3)")
+ first.click()
+ await waitFor(".tabs>div:first-child.selected")
+ ;(await waitFor("button[title='Split top and bottom']")).click()
+ await waitFor(".panes.stack")
+ stage(54)
  ;(await waitFor("button[title='Workspaces']")).click()
  await typeValue("input[placeholder='Workspace name']","Test layout")
  ;(await waitFor(".tools .go")).click()
@@ -106,6 +140,7 @@ export async function testLayout(phase:string|null,stage:(n:number)=>void){
  await waitFor(".panes.stack .pane:nth-child(3) .xterm")
 }
 export async function runSshTest(area:HTMLElement,prefs:Prefs,[port,path]:[number,string]){
+  ;(await waitFor("aside .new")).click()
   await waitFor(".sheet")
   const device=await waitFor("aside button")
   device.click()
@@ -171,6 +206,14 @@ export async function runSshTest(area:HTMLElement,prefs:Prefs,[port,path]:[numbe
     const report=await invoke<string>("workflow_step",{id:session.id,action:"Hostname",value:"",seconds:5})
     if(report.trim()!=="fixture")throw Error("Remote workflow")
     await invoke("exercise_tools",{id:session.id})
+    const mount=document.createElement("div")
+    area.append(mount)
+    const panel=createRoot(mount)
+    try{
+      panel.render(createElement(Workspace,{title:"Files",endpoint:"fixture",id:session.id,close:()=>{}}))
+      const row=await waitFor(".dock[open] .rows bdi")
+      if(row.textContent!=="test.txt"||row.closest("dialog:modal"))throw Error("Dock listing")
+    }finally{panel.unmount();mount.remove()}
     const listing=await invoke<{entries:string[][]}>("directory",{id:session.id,path:"/",action:"list",name:"",newName:""})
     if(listing.entries[0]?.[0]!=="test.txt")throw Error("SFTP listing")
     for(const [action,name,newName,expected] of [["mkdir","sample","","sample"],["rename","sample","renamed","renamed"],["rmdir","renamed","","test.txt"],["delete","test.txt","",""]]){

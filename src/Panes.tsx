@@ -12,15 +12,15 @@ export function Panes({tabs,current,focus,prefs,vertical,ratio,resize}:{tabs:Tab
   useEffect(()=>{current.term.focus()},[current,split,vertical])
   return <div ref={grid} className={"panes "+(vertical?"stack":"")} style={split?vertical?{gridTemplateRows:tracks}:{gridTemplateColumns:tracks}:{}}>
     {tabs.map((tab,i)=><React.Fragment key={tab.id}>
-      {i===1&&<div role="separator" aria-label="Resize terminals" aria-orientation={vertical?"horizontal":"vertical"} tabIndex={0} className="divider"
+      {i===1&&<div role="separator" aria-valuemin={20} aria-valuemax={80} aria-valuenow={Math.round(ratio)} aria-label="Resize terminals" aria-orientation={vertical?"horizontal":"vertical"} tabIndex={0} className="divider"
         onKeyDown={e=>{if(e.key.startsWith("Arrow"))resize(ratio+(["ArrowUp","ArrowLeft"].includes(e.key)?-3:3))}}
         onDoubleClick={()=>resize(50)} onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
         onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){
           const rect=grid.current!.getBoundingClientRect()
           resize(100*(vertical?(e.clientY-rect.top)/rect.height:(e.clientX-rect.left)/rect.width))
         }}}/>}
-      <div className={"pane "+(current===tab?"focused":"")} onFocusCapture={()=>focus(tab)} onPointerDown={()=>focus(tab)}
-        style={{background:themes[tab.remote?.profile.palette||prefs.palette].background}}>
+      <div data-tab={tab.id} className={"pane "+(current===tab?"focused":"")} onFocusCapture={()=>focus(tab)} onPointerDown={()=>focus(tab)}
+        style={{background:themes[tab.palette||tab.remote?.profile.palette||prefs.palette].background}}>
         {split&&<button className="paneLabel" onClick={()=>tab.term.focus()}><i className={tab.ended?"off":""}/>{tab.endpoint} · {tab.id}</button>}
         <Mount tab={tab} prefs={prefs}/>
       </div>
@@ -31,7 +31,14 @@ function Mount({tab,prefs}:{tab:Tab,prefs:Prefs}){
   const stage=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     tab.mount(stage.current!,prefs,false)
-    return ()=>{tab.observer.disconnect();tab.host.remove()}
+    let dpi:MediaQueryList
+    function onScale(){
+      dpi=matchMedia("(resolution: "+window.devicePixelRatio+"dppx)")
+      dpi.addEventListener("change",onScale,{once:true})
+      if(tab.host.isConnected)tab.fit.fit()
+    }
+    onScale()
+    return ()=>{dpi.removeEventListener("change",onScale);tab.observer.disconnect();tab.host.remove()}
   },[tab])
   useEffect(()=>tab.apply(prefs),[tab,prefs])
   return <div className="stage" ref={stage}/>

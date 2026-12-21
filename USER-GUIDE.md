@@ -7,6 +7,16 @@
 5. Under **Operations**, choose **Monitor** for connected Linux machines, **Toolbox** for an authorized endpoint, or **Assistant** for optional external requests. The [operations guide](README.md#operations) lists dependencies.
 6. In **Automation**, choose This PC and preview System overview. Check the intended targets before approving. Mark production machines manually. Scripts are stored in plain text and can only be copied.
 
+## Home and session controls
+
+Home leaves sessions running. Choose Customize to show or hide dashboard sections, change interface theme or start directly in SSH settings. Expand explorer sections with their headings. The dot on a saved item indicates an open session for that profile. It does not check network reachability.
+
+Drag a tab onto another tab to reorder. With a tab button focused, Alt+Shift+Left or Right also moves it. Drop a different session onto the left, right, top or bottom of a terminal to split toward that edge. The split toolbar also works without dragging. Under Settings → Terminal, choose a temporary palette and icon for the active session. Settings → Shortcuts lets you reassign five Ctrl+Shift combinations.
+
+Files stays attached to the numbered SSH session shown in its heading even while switching tabs. Close the panel before closing that session. On compact displays the panel temporarily hides the explorer. Use Home or Quick Open to switch sessions.
+
+Snippets opens the script library. Copied commands holds up to 20 distinct non-parameterized script copies in memory until cleared or the window closes. Choosing a history item replaces the editor text without executing it. Saved scripts use plain text. Keep secrets out of scripts, history and the clipboard.
+
 ## Finding sessions and profiles
 
 Use Quick Open in the header or press Ctrl+Shift+P. Filter by name, hostname or category. The first 100 matches are shown. Select a result with the arrow keys and press Enter. Escape dismisses the menu. Choosing a local shell starts it, while selecting an SSH profile opens the editor for review.

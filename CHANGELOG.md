@@ -1,5 +1,11 @@
 # Changes
 
+## 1.2.0 · Private evaluation
+
+- Add Home, collapsible session groups, dark and light interfaces, configurable shortcuts and active tab styles.
+- Reorder and split tabs by dragging, dock the SSH file manager and refit terminals when display scale changes.
+- Surface saved scripts and keep the last 20 distinct non-parameterized copies in memory.
+
 ## 1.1.0 · Release candidate
 
 - Add Quick Open, responsive SSH settings, keyboard sidebar resizing and incremental profile display.

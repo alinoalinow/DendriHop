@@ -13,6 +13,8 @@ export class Tab {
   search = new SearchAddon()
   host = document.createElement("div")
   deviceId?:string
+  palette?:Prefs["palette"]
+  symbol="Terminal"
   ended = false
   timer = 0
   idle = 0
@@ -68,7 +70,7 @@ export class Tab {
         if(event.type==="keydown")this.term.input("\x08")
         return false
       }
-      if(event.ctrlKey && event.shiftKey && ["KeyC","KeyF","KeyT","KeyW","KeyP"].includes(event.code)) return false
+      if(event.defaultPrevented)return false
       return true
     })
   }
@@ -92,7 +94,7 @@ export class Tab {
   apply(p:Prefs){
     this.term.options.fontFamily='"'+p.font+'", Consolas, monospace'
     this.term.options.fontSize=this.remote?.profile.fontSize||p.size
-    this.term.options.theme=themes[this.remote?.profile.palette||p.palette]
+    this.term.options.theme=themes[this.palette||this.remote?.profile.palette||p.palette]
     if(this.host.isConnected)this.fit.fit()
   }
   async pump(){

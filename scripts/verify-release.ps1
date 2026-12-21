@@ -32,7 +32,7 @@ try {
             if((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash $exe.FullName).Hash){throw 'Wrong portable EXE'}
         }finally{$stream.Dispose()}
         foreach($file in $archive.Entries){
-            if($file.FullName -notmatch '^(LICENSE|connection-editor\.png|DendriHop\.exe|THIRD-PARTY-LICENSES\.txt|[A-Z0-9.-]+\.md)$'){throw "Unexpected portable file $($file.FullName)"}
+            if($file.FullName -notmatch '^(LICENSE|dashboard\.png|connection-editor\.png|DendriHop\.exe|THIRD-PARTY-LICENSES\.txt|[A-Z0-9.-]+\.md)$'){throw "Unexpected portable file $($file.FullName)"}
         }
     }finally{$archive.Dispose()}
     $source=[IO.Compression.ZipFile]::OpenRead((Resolve-Path "$dir/$($expected[2])"))
