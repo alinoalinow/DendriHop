@@ -6,6 +6,8 @@ jobs:
   test:
     runs-on: windows-latest
     timeout-minutes: 60
+    env:
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-gpu
     steps:
       - uses: actions/checkout@v4
         with:

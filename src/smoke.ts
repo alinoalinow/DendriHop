@@ -4,7 +4,7 @@ import {runSshTest,testLayout} from "./sshSmoke"
 
 // Opt-in executable check. Do not accept scripts, paths or arbitrary arguments.
 export async function runSmokeTest(prefs:Prefs,phase:string|null){
-  let passed=false
+  let passed=false,stage=10
   const area=document.createElement("div")
   area.style.cssText="position:fixed;inset:30px;background:#0d1114"
   document.body.append(area)
@@ -12,6 +12,7 @@ export async function runSmokeTest(prefs:Prefs,phase:string|null){
   let failure=""
   try{
     for(const shell of ["cmd","powershell"] as const){
+      stage=shell==="cmd"?10:20
       const id=await invoke<number>("launch",{shell,cols:80,rows:24})
       let reviewed=false
       const tab=new Tab(id,shell,message=>{failure=message},()=>{reviewed=true},()=>{})
@@ -31,6 +32,7 @@ export async function runSmokeTest(prefs:Prefs,phase:string|null){
         if(tab.search.findNext(result))break
         if(attempt===399)throw Error("Expected output missing")
       }
+      stage+=1
       const clipboard=new DataTransfer()
       clipboard.setData("text/plain","echo cancelled\r\n")
       const paste=new ClipboardEvent("paste",{clipboardData:clipboard,bubbles:true,cancelable:true})
@@ -39,13 +41,15 @@ export async function runSmokeTest(prefs:Prefs,phase:string|null){
       tab.host.querySelector("textarea")?.dispatchEvent(paste)
       listener.dispose()
       if(!reviewed||!paste.defaultPrevented||leaked)throw Error("Paste protection failed")
+      stage+=1
       const before=tab.term.cols
-      area.style.right=shell==="cmd"?"160px":"30px"
+      area.style.width=Math.max(280,area.clientWidth-140)+"px"
       tab.fit.fit()
       if(tab.term.cols===before || tab.term.rows<1)throw Error("Invalid layout")
       tab.observer.disconnect()
       tab.host.remove()
     }
+    stage=30
     if(tabs[0].search.findNext("191814"))throw Error("Cross-session output")
     for(const tab of tabs){
       tab.dispose()
@@ -54,12 +58,14 @@ export async function runSmokeTest(prefs:Prefs,phase:string|null){
     }
     tabs.length=0
     if(failure)throw Error(failure)
+    stage=40
     const fixture=await invoke<[number,string]|null>("ssh_fixture")
     if(fixture)await runSshTest(area,prefs,fixture)
+    stage=50
     await testLayout(phase)
     passed=true
   }finally{
     for(const tab of tabs)tab.dispose()
-    await invoke("smoke_complete",{passed})
+    await invoke("smoke_complete",{passed,stage})
   }
 }

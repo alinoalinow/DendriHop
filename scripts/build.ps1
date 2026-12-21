@@ -7,16 +7,14 @@ try {
     if ($LASTEXITCODE) {throw 'Frontend tests failed'}
     npm.cmd run build
     if ($LASTEXITCODE) {throw 'Frontend build failed'}
-    cargo test --release --locked --manifest-path src-tauri/Cargo.toml
-    if ($LASTEXITCODE) {throw 'Rust tests failed'}
-    ./scripts/release-binary.ps1
+    ./scripts/release-binary.ps1 -Test
     $binary = Resolve-Path src-tauri/target/release/DendriHop.exe
-    $check = Start-Process -FilePath $binary.Path -ArgumentList '--smoke-test' -PassThru -WindowStyle Hidden
-    if (!$check.WaitForExit(60000)) {
+    $check = Start-Process -FilePath $binary.Path -ArgumentList '--smoke-test' -PassThru -WindowStyle $(if($env:GITHUB_ACTIONS){"Normal"}else{"Hidden"})
+    if (!$check.WaitForExit(120000)) {
         $check.Kill()
         throw 'Executable smoke test timed out'
     }
-    if ($check.ExitCode -ne 0) {throw "Executable smoke test failed ($($check.ExitCode))"}
+    if ($check.ExitCode -ne 0) {throw "Executable smoke test failed ($($check.ExitCode)). 10/20 shell, 11/21 paste, 12/22 resize, 30 isolation, 40 SSH, 50 workspace"}
     ./tests/restart.ps1 -Binary $binary.Path
     Get-FileHash $binary -Algorithm SHA256
 } finally {

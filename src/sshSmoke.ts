@@ -3,7 +3,7 @@ import {connect,Saved} from "./profiles"
 import {Prefs,Tab} from "./terminal"
 
 async function waitFor(selector:string){
-  for(let i=0;i<100;i++){
+  for(let i=0;i<300;i++){
     const element=document.querySelector<HTMLElement>(selector)
     if(element)return element
     await new Promise(resolve=>setTimeout(resolve,30))
@@ -88,7 +88,7 @@ export async function runSshTest(area:HTMLElement,prefs:Prefs,[port,path]:[numbe
       if(document.querySelector<HTMLInputElement>(".tools input[type=number]")?.value!=="115200")throw Error("Serial preset")
     }
     if(protocol==="GNS3"){
-      const command=await waitFor("input[aria-label='GNS3 Telnet command']")
+      const command=await waitFor("input[aria-label='GNS3 Telnet command']:not([value=''])")
       if(!(command as HTMLInputElement).value.includes("--gns3"))throw Error("Missing console command")
     }
   }

@@ -1,3 +1,4 @@
+param([switch]$Test)
 $ErrorActionPreference='Stop'
 Push-Location (Split-Path $PSScriptRoot)
 $oldFlags=$env:CARGO_ENCODED_RUSTFLAGS
@@ -10,6 +11,10 @@ try {
         "--remap-path-prefix=\\?\$path=/build"
     }
     $env:CARGO_ENCODED_RUSTFLAGS=$flags -join [char]31
+    if ($Test) {
+        cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+        if ($LASTEXITCODE) {throw 'Rust tests failed'}
+    }
     cargo build --release --locked --manifest-path src-tauri/Cargo.toml
     if ($LASTEXITCODE) {throw 'Release compilation failed'}
     $file=Resolve-Path src-tauri/target/release/DendriHop.exe

@@ -152,9 +152,9 @@ fn ssh_fixture() -> Option<(u16, String)> {
     Some((port, path.to_str()?.to_owned()))
 }
 #[tauri::command]
-fn smoke_complete(app: tauri::AppHandle, passed: bool) {
+fn smoke_complete(app: tauri::AppHandle, passed: bool,stage:u8) {
     if smoke_mode() {
-        app.exit(if passed { 0 } else { 1 })
+        app.exit(if passed { 0 } else { stage.max(1).into() })
     }
 }
 fn main() {

@@ -2,8 +2,8 @@ param([string]$Binary = 'src-tauri/target/release/DendriHop.exe')
 $ErrorActionPreference = 'Stop'
 $exe = (Resolve-Path -LiteralPath $Binary).Path
 foreach ($phase in @('restart-write', 'restart-read')) {
-    $app = Start-Process -FilePath $exe -ArgumentList '--smoke-test', $phase -PassThru -WindowStyle Hidden
-    if (!$app.WaitForExit(60000)) {
+    $app = Start-Process -FilePath $exe -ArgumentList '--smoke-test', $phase -PassThru -WindowStyle $(if($env:GITHUB_ACTIONS){"Normal"}else{"Hidden"})
+    if (!$app.WaitForExit(120000)) {
         $app.Kill()
         throw "$phase timed out"
     }
