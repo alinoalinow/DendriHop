@@ -39,6 +39,9 @@ export class Tab {
   }
   symbol="Terminal"
   reviewAll=()=>false
+  received=0
+  lastOutput=0
+  onEnd=()=>{}
   ended = false
   timer = 0
   idle = 0
@@ -143,6 +146,8 @@ export class Tab {
         this.end()
         this.refresh()
       }else if(data.length>1){
+        this.received+=data.length-1
+        this.lastOutput=Date.now()
         this.idle=0
         this.burst=Math.min(this.burst+1,4)
         this.term.write(data.subarray(0,-1),()=>{
@@ -161,6 +166,7 @@ export class Tab {
   end(){
     if(this.ended)return
     this.ended=true
+    this.onEnd()
     clearTimeout(this.timer)
     return invoke<void>("finish",{id:this.id}).catch(e=>this.error(String(e)))
   }

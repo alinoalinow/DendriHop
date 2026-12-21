@@ -90,6 +90,7 @@ article{container-type:inline-size}
 .light .opmetrics svg{background:#28414a}
 
 .custom .line{flex-wrap:wrap}
+footer .eventButton{height:23px;font-size:12px;color:var(--accent);white-space:nowrap;padding:0 8px}
 .custom fieldset{border:1px solid var(--edge);border-radius:8px;margin:14px 0;padding:10px 14px}
 .custom legend,.sessionGroup summary{color:var(--accent)}
 aside details.sessionGroup{border:0;margin:4px 0 0 8px}

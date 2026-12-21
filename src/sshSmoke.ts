@@ -141,6 +141,32 @@ export async function testLayout(phase:string|null,stage:(n:number)=>void){
  await waitFor(".panes.stack")
  stage(57)
  await waitFor(".sessionGroup button[aria-current=true]")
+ ;(await waitFor("footer .eventButton")).click()
+ await waitFor(".network .live")
+ ;(await waitFor(".network>.oprow:first-child button:nth-child(3)")).click()
+ await waitFor(".network .graph .node:not(.center)")
+ const upload=await waitFor(".network input[type=file]") as HTMLInputElement
+ const projectFile=new DataTransfer()
+ projectFile.items.add(new File([JSON.stringify({name:"Lab",topology:{nodes:[{node_id:"a",name:"A",compute_id:"local",console_type:"telnet",console:5001},{node_id:"b",name:"B"}],links:[{nodes:[{node_id:"a"},{node_id:"b"}]}]}})],"lab.gns3"))
+ upload.files=projectFile.files
+ upload.dispatchEvent(new Event("change",{bubbles:true}))
+ await waitFor(".network .oprun")
+ if((await waitFor(".network .graph button b")).textContent!=="B")throw Error("Project topology")
+ ;(await waitFor(".network>.oprow:first-child button:nth-child(4)")).click()
+ const config=await waitFor(".backup:enabled textarea")
+ function draft(text:string){
+   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(config,text)
+   config.dispatchEvent(new Event("input",{bubbles:true}))
+ }
+ draft("hostname before")
+ ;(await waitFor(".backup:enabled .oprun:enabled")).click()
+ ;(await waitFor(".backup:enabled button[aria-pressed=false]")).click()
+ await waitFor(".backup:enabled button[aria-pressed=true]")
+ draft("hostname after")
+ ;(await waitFor(".backup textarea + div button:first-of-type:enabled")).click()
+ if(!(await waitFor(".network .added")).textContent?.includes("hostname after"))throw Error("Backup compare")
+ ;(await waitFor(".ops button[aria-label='Close operations']")).click()
+ await new Promise(resolve=>setTimeout(resolve,80))
  for(const [code,position] of [["Digit1","first"],["PageDown","last"],["PageUp","first"]]){
    window.dispatchEvent(new KeyboardEvent("keydown",{code,ctrlKey:true,shiftKey:true,cancelable:true}))
    await waitFor(".tabs>div:"+position+"-child button[aria-current=true]")

@@ -1,9 +1,8 @@
-# DendriHop 1.7.0 · Private Windows x64 build
+# DendriHop 1.8.0 · Private Windows x64 build
 
-- Group open sessions by SSH folder or connection type, with optional names for this window.
-- Select tabs with Ctrl+Shift+1–8 or cycle with Ctrl+Shift+Page Up and Page Down.
-- Add screen reader mode, text contrast, cursor and line spacing controls.
-- Move a restored window to the next display and refresh panes after a scale change.
-- Exercise eight local shells in the sustained workload.
+- Summarize saved profiles and open sessions in Inventory.
+- Explore saved paths and GNS3 links one node at a time. Review a Telnet console before opening it.
+- Save protected configuration versions from pasted text or local files and compare lines.
+- View session output counts, time since last output and the latest 100 local events.
 
-Unsigned for private testing. Physical display transitions and screen reader behavior still require manual evaluation.
+Unsigned for private testing. Health uses session activity. Backups require sanitized input and stay on this Windows account. Live device and GNS3 lab tests remain pending.

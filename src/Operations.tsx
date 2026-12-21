@@ -18,7 +18,7 @@ const tools={
 }
 type Page=keyof typeof tools
 const tips:Record<Page,string>={
- Network:"Plan subnets and review saved infrastructure paths locally.",
+ Network:"Explore devices, compare configurations and review session health locally.",
  Assistant:"Optional GPT and MCP requests · No automatic actions. Treat replies as untrusted text.",
  Monitor:"Linux over SSH · Read-only samples from all open SSH sessions. History stays in this panel.",
  Toolbox:"Check one authorized endpoint. HTTP uses HEAD, SSH checks the server banner. No login is attempted.",

@@ -68,3 +68,24 @@ Press Ctrl+Shift+1 through 8 in a terminal or on Home to select a tab by its pos
 In Settings → Terminal, enable screen reader mode for accessible terminal output or increase text contrast. Cursor shape, blinking and line height apply to local shells and device consoles. SSH sessions retain their own cursor and line height settings.
 
 To move the whole window, restore it from maximized or full-screen mode. Open Settings → Interface → Move window to next display. If Windows reports only one display, the window stays put. Use Windows snapping to fit a smaller monitor. Both panes refresh after the display scale changes.
+
+## Network management
+
+Open **Operations → Network**. Inventory totals cover all saved profiles. Search and subnet filters affect the list below the totals. Select a row to review its connection settings. An open profile can still have an idle or stalled session.
+
+In **Topology**, start at This PC. Select a neighbor or use Focus node to navigate. Each view shows up to six adjacent links per page. Saved routes reflect configured jump hosts and proxies. They do not describe physical wiring.
+
+Choose a local .gns3 file to see the project's own links. The map accepts up to 8 MiB, 1,000 nodes and 4,000 links. Select a node with an assigned Telnet port and choose Review console. Verify the port and supply the host for remote compute nodes. Telnet is unencrypted. Use Device console → GNS3 for portable .gns3project archives. The project map is temporary.
+
+### Compare configurations
+
+1. Save a profile, then open **Backups** and choose its device label.
+2. Paste sanitized text or import a UTF-8 file. Select Save version. Each version can contain up to 24 KiB and 1,200 lines. Remove credentials first.
+3. Select Use as baseline beside an earlier version. Load another version into the editor or paste a draft and choose Compare with draft. The left and right numbers identify the old and new lines. Plus and minus signs mark additions and removals.
+4. Clear the editor after review. Changing devices or leaving Backups discards drafts. Delete removes a saved version after confirmation. Up to 200 versions can be retained across all devices.
+
+Versions are grouped by name, protocol and endpoint. Matching labels share a history. Renaming or removing a profile leaves previous versions under the old label. Versions stay in the local Windows account. No device configuration is fetched or applied automatically.
+
+### Health and events
+
+Select **Events** in the footer or **Health** under Network. Open this view to refresh session state, received byte counts and time since the last terminal output every second. Silence alone does not establish an outage. The event list holds up to 100 session and backup events in this window. Clear notifications to empty the list. Closing the window also clears it.

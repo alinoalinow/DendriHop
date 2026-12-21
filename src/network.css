@@ -10,3 +10,18 @@
 .network button:hover,.network button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent)}
 .network .live,.network .route svg,.network button[aria-pressed=true]{color:var(--accent)}
 @container(max-width:680px){.network .netGrid{grid-template-columns:1fr}.network .route{grid-template-columns:auto 1fr auto}.network .route svg,.network .route span:first-of-type{display:none}.network .netGrid div{flex-wrap:wrap}}
+
+.network .opmetrics{margin-bottom:16px}
+.network .opmetrics h2{margin:5px 0 0;color:var(--accent)}
+.network .graph{position:relative;background:radial-gradient(var(--edge) 1px,transparent 1px) 0 0/16px 16px,var(--canvas);border-radius:10px;margin:14px 0;padding:0;color:var(--accent)}
+.network .graph svg{position:absolute;width:100%;height:100%;inset:0}
+.network .node{display:flex;position:absolute;left:56%;width:42%;height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:6px 12px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;color:var(--ink)}
+.network .node>*{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.network .center{left:2%;top:50%;transform:translateY(-50%);border-color:var(--accent)}
+.network .isolated{position:absolute;top:35%;left:55%}
+.network .backup{border:none;padding:0;min-width:0}
+.network :is(select,input){max-width:100%}
+.network .backup select{width:100%;margin:8px 0 16px}
+.network .backup textarea{font:14px Consolas,monospace;height:130px;margin-bottom:12px}
+.network .added{background:#154335;color:#b9ffda}
+.network .removed{background:#592935;color:#ffe2e8}

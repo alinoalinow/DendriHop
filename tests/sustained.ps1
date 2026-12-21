@@ -1,4 +1,4 @@
-param([string]$Binary='release/1.7.0/DendriHop.exe')
+param([string]$Binary='release/1.8.0/DendriHop.exe')
 $ErrorActionPreference='Stop'
 $exe=(Resolve-Path $Binary).Path
 $folder=Split-Path $exe

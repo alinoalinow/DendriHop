@@ -1,20 +1,23 @@
-import {useMemo,useState} from "react"
+import {useState} from "react"
 import {ArrowRight,Monitor,Server,Network,Download} from "lucide-react"
-import {block,relationship,pageOf,inventory,inBlock,type Live} from "./network"
+import {block,relationship,pageOf,inventory,inBlock} from "./network"
 import type {Saved} from "./profiles"
 import type {DeviceProfile} from "./layout"
+import {MapView,Backups,Health} from "./NetworkViews"
+import type {Notice} from "./infrastructure"
+import type {Tab} from "./terminal"
 import "./network.css"
 
-export type NetworkData={list:Saved[],devices:DeviceProfile[],sessions:Live[],review:(id:string)=>void}
+export type NetworkData={list:Saved[],devices:DeviceProfile[],sessions:Tab[],health:boolean,notes:Notice[],notify:(s:string)=>void,clear:()=>void,console:(n:[string,number,string,string])=>void,review:(id:string)=>void}
 function parse(value:string){try{return block(value)}catch{return null}}
 const count=(n:bigint)=>n.toLocaleString("en-US")
 export function NetworkPanel({data,save}:{data:NetworkData,save:(text:string)=>void}){
  const [value,set]=useState("192.0.2.10/24"),[compare,other]=useState("")
  const [split,choose]=useState(26),[page,go]=useState(0n)
- const [mode,view]=useState("Subnets"),[query,search]=useState(""),[limit,more]=useState(40)
+ const [mode,view]=useState(data.health?"Health":"Subnets"),[query,search]=useState(""),[limit,more]=useState(40)
  const [filter,restrict]=useState(false),[live,only]=useState(false)
  const a=parse(value),b=parse(compare)
- const all=useMemo(()=>inventory(data.list,data.devices,data.sessions),[data.list,data.devices,data.sessions])
+ const all=inventory(data.list,data.devices,data.sessions)
  const rows=all.filter(r=>(!live||r.open)&&(!filter||a&&r.kind!=="Serial"&&inBlock(a,r.host))&&
   [r.name,r.host,r.kind,r.route,r.group].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
  const sub=a&&pageOf(a,split,page)
@@ -30,9 +33,9 @@ export function NetworkPanel({data,save}:{data:NetworkData,save:(text:string)=>v
    "Displayed subnets · page "+(page+1n)+" of "+((sub.total+7n)/8n),...sub.rows].join("\n"))
  }
  return <div className="network">
-  <div className="oprow">{["Subnets","Inventory"].map(m=><button key={m} aria-pressed={m===mode} onClick={()=>view(m)}>{m}</button>)}
+  <div className="oprow">{["Subnets","Inventory","Topology","Backups","Health"].map(m=><button key={m} aria-pressed={m===mode} onClick={()=>view(m)}>{m}</button>)}
   <small className="last">Offline · No probes or DNS requests</small></div>
-  {mode==="Subnets"?<>
+  {mode==="Topology"?<MapView rows={all} data={data}/>:mode==="Backups"?<Backups rows={all} data={data}/>:mode==="Health"?<Health data={data}/>:mode==="Subnets"?<>
   <div className="netGrid"><label>Address or CIDR<input aria-label="Address or CIDR" value={value} maxLength={96} onChange={e=>{
     const v=e.target.value,n=parse(v);set(v);go(0n);if(n)choose(Math.min(n.bits,n.prefix+2))
    }}/></label>
@@ -52,6 +55,7 @@ export function NetworkPanel({data,save}:{data:NetworkData,save:(text:string)=>v
    <button className="oprun" onClick={()=>{search("");only(false);restrict(true);view("Inventory")}}>View saved IPs in {a.cidr}</button>
    </>}
   </>:<>
+   <div className="opmetrics">{[["Saved",all.length],["Open",all.filter(r=>r.open).length],["SSH",all.filter(r=>r.kind==="SSH").length],["GNS3",all.filter(r=>r.kind==="GNS3").length]].map(([name,total])=><div key={name}><small>{name}</small><h2>{total}</h2></div>)}</div>
    <div className="oprow"><input type="search" aria-label="Filter inventory" placeholder="Name, group, host or route" value={query} onChange={e=>{search(e.target.value);more(40)}}/>
    <label className="check"><input type="checkbox" checked={live} onChange={()=>only(!live)}/>Open only</label>
    <label className="check"><input type="checkbox" disabled={!a&&!filter} checked={filter} onChange={()=>restrict(!filter)}/>{a?.cidr??"Invalid subnet"}</label>

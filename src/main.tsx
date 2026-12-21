@@ -27,6 +27,7 @@ import {LayoutGrid,House,Server,Cable,Star} from "lucide-react"
 
 import "./refine.css"
 import "./desk.css"
+import {pushNotice,type Notice} from "./infrastructure"
 import {QuickOpen} from "./QuickOpen"
 
 const shells:Shell[]=["powershell","cmd"]
@@ -53,7 +54,11 @@ function App(){
   const [quick,setQuick]=useState(false)
   const [journal,openJournal]=useState(false)
   const [automation,setAutomation]=useState(false)
+  const [notes,setNotes]=useState<Notice[]>([])
+  const [health,showHealth]=useState(false)
+  function notify(message:string){setNotes(old=>pushNotice(old,message))}
   const [startNetwork,networkPage]=useState(false)
+  useEffect(()=>{if(!startNetwork)showHealth(false)},[startNetwork])
   const [ops,setOps]=useState(false)
   const [locked,lock]=useState(false)
   const [details,inspect]=useState(false)
@@ -196,6 +201,9 @@ function App(){
       throw Error("Could not open terminal. "+String(e))
     }
     tab.deviceId=deviceId
+    const source=(remote?"SSH":label?"Console":"Shell")+" #"+id
+    notify(source+" opened")
+    tab.onEnd=()=>notify(source+" ended")
     setTabs(old=>[...old,tab])
     select(tab)
     showSearch(false)
@@ -225,6 +233,7 @@ function App(){
       if(next.length)select(pair.includes(tab)?pair.find(t=>t!==tab):next.at(-1))
       else {select(undefined);go(true)}
     }
+    if(!tab.ended)tab.onEnd=()=>notify("Session #"+tab.id+" closed")
     tab.dispose()
     setTabs(next)
     showSearch(false)
@@ -296,7 +305,7 @@ function App(){
     }else setTabs(move(tabs,tabs.indexOf(source),tabs.indexOf(target)))
   }
   return <main className={[desk.light?"light":"",desk.compact?"dense":"",dragging?"dragging":""].join(" ")} onDragOver={e=>e.preventDefault()} onDrop={drop}>
-    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.7.0</small>
+    <header inert={locked}><Logo/><strong>DendriHop</strong><small>1.8.0</small>
       <button title="Home" aria-label="Home" className={!active&&home?"on":""} onClick={dashboard}><House/><span>Home</span></button>
       {active&&<Split active={active} tabs={tabs} split={splitting} change={split}/>}
       <button className="last quickButton" disabled={!prefs} title={"Quick open · Ctrl+Shift+"+desk.quick} aria-label="Quick open" onClick={()=>setQuick(true)}><Search/><span>Quick open</span><kbd>Ctrl ⇧ {desk.quick}</kbd></button>
@@ -358,7 +367,7 @@ function App(){
       </article>
       {files&&<Suspense fallback={null}><Workspace id={files.id} title="Files" endpoint={files.endpoint+" · #"+files.id} close={()=>{dock(undefined);active?.term.focus()}}/></Suspense>}
     </section>
-    <footer><i className={active?.ended?"off":""}/>{active?(active.ended?"Exited · ":"")+active.endpoint:"Ready"}<span className="last">{active && active.term.cols+" × "+active.term.rows}</span>{active?.remote?"SSH-2":active?.label?"Unencrypted":"Windows"}</footer>
+    <footer><i className={active?.ended?"off":""}/>{active?(active.ended?"Exited · ":"")+active.endpoint:"Ready"}<span className="last">{active && active.term.cols+" × "+active.term.rows}</span>{active?.remote?"SSH-2":active?.label?"Unencrypted":"Windows"}<button className="eventButton" disabled={locked} aria-label="Session health and notifications" onClick={()=>{showHealth(true);networkPage(true);setOps(true)}}>Events · {notes.length}</button></footer>
     {settings&&prefs&&<Customize active={active} refresh={refresh} prefs={prefs} save={save} desk={desk} update={update} close={()=>showSettings(false)}/>}
     {shelf&&<Shelf layouts={library.layouts} close={()=>openShelf(false)} restore={restore} save={saveLayout} remove={name=>persist({...library,layouts:library.layouts.filter(l=>l.name!==name)})}/>}
     {prefs && device && <Suspense fallback={null}><Device launch={device} profiles={library.devices} update={devices=>persist({...library,devices})} initial={preset} close={()=>{openDevice(undefined);presetDevice(undefined)}} opened={(id,label,ref)=>{openDevice(undefined);presetDevice(undefined);void add(id,"console",undefined,label,ref).catch(e=>warn(String(e)))}}/></Suspense>}
@@ -379,7 +388,9 @@ function App(){
       ...list.map(s=>({label:s.profile.name+" · "+s.profile.host,kind:"SSH profile",open:()=>editor(s)})),
       ...library.devices.map(d=>({label:d.name,kind:"Device",open:()=>{presetDevice(d);openDevice([])}}))
     ]}/>}
-    {ops&&<Suspense fallback={null}><Operations startNetwork={startNetwork} data={{list,devices:library.devices,sessions:tabs,review:id=>{
+    {ops&&<Suspense fallback={null}><Operations startNetwork={startNetwork} data={{list,devices:library.devices,sessions:tabs,notes,notify,health,clear:()=>setNotes([]),console:launch=>{
+      setOps(false);networkPage(false);presetDevice(undefined);openDevice(launch)
+    },review:id=>{
       setOps(false);networkPage(false)
       const saved=list.find(s=>"ssh-"+s.profile.id===id)
       if(saved)return editor(saved)

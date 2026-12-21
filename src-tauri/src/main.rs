@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod assistant;
+mod configs;
 mod console;
 mod gns3;
 mod journal;
@@ -326,6 +327,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            configs::configs,
             journal::journal,
             assistant::ask,
             assistant::cancel_assistant,

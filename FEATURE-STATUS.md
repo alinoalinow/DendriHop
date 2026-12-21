@@ -1,8 +1,9 @@
-# 1.7.0 private candidate
+# 1.8.0 private candidate
 
 | Scope | Verification and limits |
 |---|---|
 | Windows desktop | Local standalone and per-user MSI tested. Unsigned. No app account required. |
+| Network management | Offline inventory and route map, local GNS3 project links, manual configuration snapshots, session activity and in-window notifications. No automatic device collection or configuration changes. |
 | Terminal experience | Grouped sessions, keyboard switching, adjustable spacing and cursor, reader mode and contrast. Physical multi-display transitions and assistive technology need manual checks. |
 | Shells and workspaces | Quick Open, real Windows command sessions, PowerShell, split layout, restored sessions and safe paste tested. Maximum eight sessions. |
 | SSH and vault | Loopback host verification, password, key, agent, interactive and routed connections. DPAPI and profile validation tests. Full PuTTY parity is outside this build. |

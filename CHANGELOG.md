@@ -1,5 +1,12 @@
 # Changes
 
+## 1.8.0 · Private evaluation
+
+- Summarize saved profiles and open sessions in Inventory.
+- Explore saved paths and GNS3 links one node at a time. Review a Telnet console before opening it.
+- Save protected configuration versions from pasted text or local files and compare lines.
+- View session output counts, time since last output and the latest 100 local events.
+
 ## 1.7.0 · Private evaluation
 
 - Group open sessions by SSH folder or connection type, with optional names for this window.
